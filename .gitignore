@@ -12,3 +12,4 @@ dist/firebase-config.js
 *.key
 .firebase/
 firebase-debug.log*
+dist/server/

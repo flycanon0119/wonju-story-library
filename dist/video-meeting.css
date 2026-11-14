@@ -1,0 +1,27 @@
+.video-meeting { display: grid; gap: 14px; }
+.video-meeting [hidden] { display: none !important; }
+.video-meeting p { margin: 0; }
+.video-time { color: var(--muted, #51665a); }
+.video-status { min-height: 2.8em; }
+.video-stage { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.video-tile {
+  min-width: 0;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #1c382f;
+  color: #fff;
+}
+.video-tile > span { padding: 9px 12px; font-size: .85rem; }
+.video-tile > div { aspect-ratio: 4 / 3; min-height: 0; }
+.video-tile video { display: block; width: 100%; height: 100%; object-fit: contain; }
+.video-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.video-controls button { min-height: 44px; }
+.video-controls [data-video="report"] { color: #902d23; background: #fff7f4; }
+@media (max-width: 560px) {
+  .video-stage { align-items: start; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+  .video-controls { align-items: stretch; }
+  .video-controls button { flex: 1 0 40%; }
+  .video-controls [data-video="report"] { color: #902d23; }
+}
