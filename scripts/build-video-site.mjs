@@ -21,6 +21,15 @@ for (const name of (await readdir('dist/assets/portraits')).filter(name => name.
   const pathname = '/assets/portraits/' + name.replace(/\.webp$/, '.png');
   entries.push(JSON.stringify(pathname) + ': { type: "image/webp", body: () => Uint8Array.from(atob(' + JSON.stringify(base64) + '), byte => byte.charCodeAt(0)) }');
 }
+for (const name of await readdir('dist/assets/fonts')) {
+  if (!name.endsWith('.woff2') && !name.endsWith('.txt')) continue;
+  const pathname = '/assets/fonts/' + name;
+  const buffer = await readFile(join('dist', pathname));
+  const asset = name.endsWith('.woff2')
+    ? '{ type:"font/woff2", body:() => Uint8Array.from(atob(' + JSON.stringify(buffer.toString('base64')) + '), byte => byte.charCodeAt(0)) }'
+    : JSON.stringify({ type:'text/plain; charset=utf-8', body:buffer.toString('utf8') });
+  entries.push(JSON.stringify(pathname) + ':' + asset);
+}
 const config = await readFile('dist/firebase-config.js', 'utf8');
 const project = config.match(/projectId\s*:\s*['"]([a-z0-9-]+)['"]/)?.[1];
 if (!project) throw Error('A Firebase web configuration is required for the Sites build.');

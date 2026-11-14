@@ -1,3 +1,5 @@
+import { drawMindMap, layoutMindMap } from './mind-map-paper.js';
+
 const limit = 40;
 const maximumLabel = 80;
 const root = { id:'root', parent:null, label:'나' };
@@ -46,27 +48,47 @@ export function installMindMap({ openModal, getUser, read, write, escape, login 
     return current === run && getUser()?.uid === run.uid && dialog.open && dialog.contains(run.host);
   }
 
-  function render(run) {
+  function render(run, animated) {
     const { nodes, selected, host } = run;
     const node = nodes.find(item => item.id === selected);
-    const branches = parent => nodes.filter(item => item.parent === parent);
-    const tree = item => '<li><button type="button" class="map-node" data-id="' + escape(item.id) +
-      '" aria-pressed="' + (item.id === selected) + '">' + escape(item.label) + '</button>' +
-      (branches(item.id).length ? '<ul>' +
-        branches(item.id).map(tree).join('') + '</ul>' : '') + '</li>';
-    host.innerHTML = '<div class="map-paper"><ul class="map-tree" aria-label="관심사와 연결된 주제">' +
-      tree(nodes[0]) + '</ul></div><form class="map-editor"><p>선택한 주제 <strong>' + escape(node.label) +
+    const previousPaper = host.querySelector('.map-paper');
+    const view = previousPaper && { left:previousPaper.scrollLeft, top:previousPaper.scrollTop };
+    const layout = layoutMindMap(nodes);
+    run.stopDrawing?.();
+    const labels = nodes.map(item => {
+      const { x, y, depth } = layout.points.get(item.id);
+      const kind = depth === 0 ? 'map-root' : depth === 1 ? 'map-main' : 'map-leaf';
+      const changed = item.id === animated ? ' map-writing' : '';
+      return '<button type="button" class="map-node ' + kind + changed + '" data-id="' + escape(item.id) +
+        '" title="' + escape(item.label) + '" aria-label="' + escape(item.label) + '" aria-pressed="' +
+        (item.id === selected) + '" style="left:' + (x + layout.width / 2) + 'px;top:' + (y + layout.height / 2) +
+        'px"><span class="map-ink">' + escape(item.label) + '</span></button>';
+    }).join('');
+    host.innerHTML = '<div class="map-paper" role="region" aria-label="관심사와 연결된 주제" tabindex="0">' +
+      '<div class="map-graph" style="width:' + layout.width + 'px;height:' + layout.height + 'px"><canvas aria-hidden="true"></canvas>' +
+      labels + '</div></div><form class="map-editor"><p>선택한 주제 <strong>' + escape(node.label) +
       '</strong></p><label class="field"><span>주제 이름</span><input name="label" maxlength="80" autocomplete="off" placeholder="예: 게임 만들기"></label>' +
       '<div class="actions"><button type="submit" class="btn primary" value="branch">이어지는 주제 추가</button>' +
       '<button type="submit" class="btn" value="rename">이름 바꾸기</button>' +
       (selected === 'root' ? '' : '<button type="submit" class="btn" value="delete">이 가지 삭제</button>') +
       '</div><p class="form-error map-feedback" role="status">' + escape(run.feedback || '') + '</p></form>';
+    const paper = host.querySelector('.map-paper');
+    run.stopDrawing = drawMindMap(host.querySelector('canvas'), layout, nodes, animated);
+    if (view && !animated) {
+      paper.scrollLeft = view.left;
+      paper.scrollTop = view.top;
+    } else {
+      const point = layout.points.get(selected);
+      const rootOffset = Math.max(0, (paper.clientWidth - layout.width) / 2);
+      paper.scrollLeft = point.x + layout.width / 2 + rootOffset - paper.clientWidth / 2;
+      paper.scrollTop = point.y + layout.height / 2 - paper.clientHeight / 2;
+    }
     host.querySelectorAll('.map-node').forEach(button => {
       button.onclick = () => {
         run.selected = button.dataset.id;
         run.feedback = '';
         render(run);
-        host.querySelector('.map-node[aria-pressed="true"]').focus();
+        host.querySelector('.map-node[aria-pressed="true"]').focus({ preventScroll:true });
       };
     });
     const form = host.querySelector('form');
@@ -88,8 +110,8 @@ export function installMindMap({ openModal, getUser, read, write, escape, login 
         run.savedGraph = graph;
         run.selected = operation === 'branch' ? updated.at(-1).id : operation === 'delete' ? node.parent : selected;
         run.feedback = '저장했어요.';
-        render(run);
-        host.querySelector('.map-node[aria-pressed="true"]').focus();
+        render(run, operation === 'delete' ? undefined : run.selected);
+        host.querySelector('.map-node[aria-pressed="true"]').focus({ preventScroll:true });
       } catch (error) {
         if (!active(run)) return;
         status.textContent = error.code ? '저장하지 못했어요. 연결을 확인하고 다시 시도해주세요.' : error.message;
@@ -101,7 +123,7 @@ export function installMindMap({ openModal, getUser, read, write, escape, login 
   async function open() {
     if (!login()) return;
     const user = getUser();
-    openModal('나만의 마인드맵','<section class="modal-body personal-map"><p class="pill-note">관심사와 해보고 싶은 일을 가지로 연결해요. 나만 볼 수 있어요.</p><div id="personal-map-content"><p role="status">불러오는 중…</p></div></section>',true);
+    openModal('나만의 마인드맵','<section class="modal-body personal-map"><p class="pill-note">주제를 누르고 새 가지를 더해요. 지도를 밀어서 다른 가지를 볼 수 있어요.</p><div id="personal-map-content"><p role="status">불러오는 중…</p></div></section>',true);
     const run = { uid:user.uid, host:dialog.querySelector('#personal-map-content'), selected:'root' };
     current = run;
     try {
@@ -115,10 +137,18 @@ export function installMindMap({ openModal, getUser, read, write, escape, login 
 
   function refresh(user) {
     if (current && user?.uid !== current.uid) {
+      current.stopDrawing?.();
       if (dialog.contains(current.host)) dialog.close();
       current = undefined;
     }
   }
+
+  dialog.addEventListener('close', () => {
+    if (current && (!dialog.open || !dialog.contains(current.host))) {
+      current.stopDrawing?.();
+      current = undefined;
+    }
+  });
 
   return { open, refresh };
 }

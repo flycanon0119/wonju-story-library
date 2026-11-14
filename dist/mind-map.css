@@ -1,15 +1,76 @@
-.personal-map { display:grid; gap:14px; }
-.personal-map p { margin:0; }
-.map-paper { overflow:auto; padding:12px; border:1px solid #c7d4c1; border-radius:12px; background-color:#f7f7e9; background-image:linear-gradient(#c8d9cb66 1px,transparent 1px),linear-gradient(90deg,#c8d9cb66 1px,transparent 1px); background-size:18px 18px; color:#214f43; max-height:42dvh; }
-.map-tree,.map-tree ul { list-style:none; margin:0; padding-left:0; }
-.map-tree ul { margin-left:11px; padding-left:12px; border-left:1px solid #72917d; }
-.map-tree ul li { position:relative; margin:6px 0; }
-.map-tree ul li::before { content:''; position:absolute; width:12px; left:-12px; top:22px; border-top:1px solid #72917d; }
-.map-node { min-height:44px; max-width:min(62vw,440px); padding:7px 12px; border:1px solid #72917d; border-radius:12px; background:#fffdf4; color:#214f43; text-align:left; overflow-wrap:anywhere; }
-.map-node[aria-pressed="true"] { background:#214f43; color:#fffdf4; }
-.map-editor { display:grid; gap:8px; }
-.map-editor .actions { flex-wrap:wrap; }
-.map-editor .btn { min-height:44px; }
-.mentor-writing [hidden] { display:none !important; }
-.mentor-writing details { padding:12px; border:1px solid var(--line,#c7d4c1); border-radius:12px; }
-.mentor-writing summary { cursor:pointer; font-weight:650; }
+@font-face {
+  font-family: 'Nanum Pen Script';
+  src: url('./assets/fonts/NanumPenScript-Regular.woff2') format('woff2');
+  font-display: swap;
+}
+.personal-map { display: grid; gap: 12px; }
+.personal-map p { margin: 0; }
+.map-paper {
+  overflow: auto;
+  max-height: 48dvh;
+  border: 1px solid #d4d5b9;
+  border-radius: 12px;
+  background: #fbf5df;
+  overscroll-behavior: contain;
+  color: #24533e;
+  background-image: linear-gradient(#9baa952d 1px, transparent 1px), linear-gradient(90deg, #9baa952d 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+.map-graph {
+  position: relative;
+  margin-inline: auto;
+}
+.map-graph canvas {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  pointer-events: none;
+}
+.map-node {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  transform: translate(-50%, -50%);
+  width: max-content;
+  min-width: 56px;
+  max-width: 105px;
+  min-height: 44px;
+  padding: 5px 8px;
+  border: 0;
+  background: transparent;
+  color: #275e45;
+  font: 25px/.95 'Nanum Pen Script', cursive;
+  cursor: pointer;
+}
+.map-ink {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+}
+.map-root, .map-main {
+  border: 1px solid #688875;
+  background: #fff8de;
+  box-shadow: 2px 3px #6e9e7838;
+}
+.map-root { border-radius: 5px 2px 6px 3px; rotate: -2deg; font-size: 29px; }
+.map-main { border-radius: 48% 44% 43% 49% / 41% 54% 42% 55%; }
+.map-leaf .map-ink { background: #fbf5df; }
+.map-node[aria-pressed="true"] { color: #184732; outline: 1px dashed #628773; outline-offset: 2px; }
+.map-node:focus-visible { outline: 2px solid #275e45; outline-offset: 3px; }
+.map-writing .map-ink { animation: map-ink 620ms 180ms ease-out both; }
+@keyframes map-ink {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .map-writing .map-ink { animation: none; }
+}
+.map-editor { display: grid; gap: 8px; margin-top: 14px; }
+.map-editor .actions { flex-wrap: wrap; }
+.map-editor .btn { min-height: 44px; }
+.mentor-writing [hidden] { display: none !important; }
+.mentor-writing details { padding: 12px; border: 1px solid var(--line, #c7d4c1); border-radius: 12px; }
+.mentor-writing summary { cursor: pointer; font-weight: 650; }
