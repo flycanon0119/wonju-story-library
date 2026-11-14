@@ -3,11 +3,15 @@
   src: url('./assets/fonts/NanumPenScript-Regular.woff2') format('woff2');
   font-display: swap;
 }
-.personal-map { display: grid; gap: 12px; }
+.personal-map { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .personal-map p { margin: 0; }
+.map-toolbar { display: flex; gap: 7px; justify-content: flex-end; margin-block-end: 8px; }
+.map-toolbar .btn { min-width: 44px; min-height: 44px; padding: 6px 12px; }
+.map-toolbar .btn[aria-pressed="true"] { background: var(--sage, #e9eedf); }
 .map-paper {
   overflow: auto;
   max-height: 48dvh;
+  min-height: 190px;
   border: 1px solid #d4d5b9;
   border-radius: 12px;
   background: #fbf5df;
@@ -16,9 +20,29 @@
   background-image: linear-gradient(#9baa952d 1px, transparent 1px), linear-gradient(90deg, #9baa952d 1px, transparent 1px);
   background-size: 22px 22px;
 }
+.map-fit { position: relative; overflow: hidden; margin: 0 auto; }
 .map-graph {
-  position: relative;
-  margin-inline: auto;
+  position: absolute;
+  inset: 0 auto auto 0;
+  transform-origin: top left;
+}
+.map-node:not(.map-root) { cursor: grab; touch-action: none; user-select: none; -webkit-touch-callout: none; }
+.map-node.map-drag-source { opacity: .44; }
+.map-node.map-drop-target { background: #e0edd4; outline: 3px solid #2c7251; outline-offset: 2px; z-index: 1; }
+.map-drag-ghost {
+  position: fixed;
+  z-index: 5;
+  transform: translate(-50%, calc(-100% - 12px));
+  max-width: min(210px, 65vw);
+  padding: 5px 12px;
+  border: 1px solid #397956;
+  border-radius: 14px;
+  background: #fff8de;
+  box-shadow: 2px 4px #315e402b;
+  color: #24533e;
+  font: 24px/1 'Nanum Pen Script', cursive;
+  overflow-wrap: anywhere;
+  pointer-events: none;
 }
 .map-graph canvas {
   position: absolute;
@@ -71,6 +95,25 @@
 .map-editor { display: grid; gap: 8px; margin-top: 14px; }
 .map-editor .actions { flex-wrap: wrap; }
 .map-editor .btn { min-height: 44px; }
+.map-move { font-size: 13px; }
+.map-move summary { cursor: pointer; padding: 8px 0; }
+.map-feedback:empty { display: none; }
+@media (max-width: 600px) {
+  dialog:has(.personal-map) {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100dvh;
+    max-width: none !important;
+    max-height: 100dvh;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+  }
+  .personal-map { padding: 12px 12px max(18px, env(safe-area-inset-bottom)); }
+  .map-paper { max-height: 49dvh; }
+  .map-editor input, .map-editor select { font-size: 16px; }
+}
 .mentor-writing [hidden] { display: none !important; }
 .mentor-writing details { padding: 12px; border: 1px solid var(--line, #c7d4c1); border-radius: 12px; }
 .mentor-writing summary { cursor: pointer; font-weight: 650; }

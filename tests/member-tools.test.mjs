@@ -25,6 +25,22 @@ test('mind map round trips and removing a branch preserves unrelated branches', 
   assert.throws(()=>parseMap(JSON.stringify([original[0],{id:'broken',parent:'none',label:'오류'}])));
 });
 
+test('moving a branch preserves descendants and can attach to a later node without creating a cycle', () => {
+  const nodes = parseMap(JSON.stringify([
+    { id:'root', parent:null, label:'나' },
+    { id:'branch', parent:'root', label:'그림' },
+    { id:'leaf', parent:'branch', label:'전시' },
+    { id:'target', parent:'root', label:'학교' }
+  ]));
+  const moved = editMap(nodes, { operation:'move', selected:'branch', parent:'target' });
+  assert.deepEqual(parseMap(JSON.stringify(moved)).map(({id,parent}) => [id,parent]), [
+    ['root',null], ['target','root'], ['branch','target'], ['leaf','branch']
+  ]);
+  assert.throws(() => editMap(nodes, { operation:'move', selected:'branch', parent:'leaf' }));
+  assert.throws(() => editMap(nodes, { operation:'move', selected:'root', parent:'target' }));
+  assert.equal(editMap(nodes, { operation:'move', selected:'branch', parent:'root' }), nodes);
+});
+
 test('mentor intro preview carries only the supplied book and experience and requires all three inputs', () => {
   const introduction = outline({lifeBook:'어린 왕자',lifeReason:'작은 일들을 떠올렸어요.',experience:'친구들과 작은 전시를 열었어요.'});
   assert.match(introduction,/어린 왕자/);
