@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { containsContact } from '../dist/safety.js';
 import { parseMap, editMap } from '../dist/mind-map.js';
-import { outline } from '../dist/mentor-writing.js';
+import { layoutMindMap } from '../dist/mind-map-paper.js';
+import { splitParagraphs, spellingSuggestions } from '../dist/mentor-writing.js';
 
 test('contact filter catches links, social handles and disguised phone numbers without blocking ordinary discussion', () => {
   for (const text of ['https://example.org', '내 계정은 @another', '０１０ １２３４ ５６７８',
@@ -41,10 +42,27 @@ test('moving a branch preserves descendants and can attach to a later node witho
   assert.equal(editMap(nodes, { operation:'move', selected:'branch', parent:'root' }), nodes);
 });
 
-test('mentor intro preview carries only the supplied book and experience and requires all three inputs', () => {
-  const introduction = outline({lifeBook:'어린 왕자',lifeReason:'작은 일들을 떠올렸어요.',experience:'친구들과 작은 전시를 열었어요.'});
-  assert.match(introduction,/어린 왕자/);
-  assert.match(introduction,/작은 일들을 떠올렸어요/);
-  assert.match(introduction,/친구들과 작은 전시를 열었어요/);
-  assert.throws(()=>outline({lifeBook:'',lifeReason:'이유',experience:'경험'}));
+test('writing tools preserve paragraph separators and suggest specific corrections in context', () => {
+  const intro = '몇일을 준비했어요.\n \n제 역활은 안내였어요.\n줄바꿈은 문단 안에도 있어요.';
+  assert.deepEqual(splitParagraphs(intro), ['몇일을 준비했어요.','\n \n','제 역활은 안내였어요.\n줄바꿈은 문단 안에도 있어요.']);
+  assert.deepEqual(spellingSuggestions(intro), [
+    { original:'몇일', replacement:'며칠', index:0 },
+    { original:'역활', replacement:'역할', index:intro.indexOf('역활') }
+  ]);
+  assert.deepEqual(spellingSuggestions('며칠을 준비하고 역할을 정했어요.'), []);
+});
+
+test('handwritten layout varies branch positions and fits every label within stable bounds', () => {
+  const nodes = [
+    { id:'root', parent:null },
+    ...['art','science','games','music','books','sport','film','nature'].map(id => ({ id,parent:'root' }))
+  ];
+  const map = layoutMindMap(nodes);
+  assert.deepEqual(layoutMindMap(nodes),map);
+  const right = [...map.points.values()].filter(point => point.x > 0).sort((a,b) => a.y - b.y);
+  assert.ok(new Set(right.map(point => point.x)).size > 1);
+  assert.ok(new Set(right.slice(1).map((point,index) => point.y - right[index].y)).size > 1);
+  for (const { x, y } of map.points.values()) {
+    assert.ok(Math.abs(x) + 53 <= map.width / 2 && Math.abs(y) + 45 <= map.height / 2);
+  }
 });

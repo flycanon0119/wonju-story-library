@@ -1,36 +1,48 @@
-const spacingX = 116;
-const spacingY = 90;
+const columnGap = 134;
+
+function variation(id) {
+  let hash = 2166136261;
+  for (const character of id) hash = Math.imul(hash ^ character.charCodeAt(0), 16777619);
+  return (hash >>> 0) / 4294967296;
+}
 
 export function layoutMindMap(nodes) {
   const children = new Map(nodes.map(node => [node.id, []]));
   for (const node of nodes.slice(1)) children.get(node.parent).push(node);
   const sides = [[], []];
-  const leafCount = node => children.get(node.id).reduce((sum, child) => sum + leafCount(child), 0) || 1;
-  const balance = [0, 0];
-  children.get('root').forEach((branch, index) => {
-    const side = index % 2 === 0 ? 1 : 0;
-    sides[side].push(branch);
-    balance[side] += leafCount(branch);
-  });
+  children.get('root').forEach((branch, index) => sides[1 - index % 2].push(branch));
   const points = new Map([['root', { x: 0, y: 0, depth: 0 }]]);
-  let maxDepth = 0;
   sides.forEach((branches, side) => {
     const direction = side === 0 ? -1 : 1;
-    let row = -(balance[side] - 1) / 2;
+    const placed = [];
+    let row = 0;
     const place = (node, depth) => {
+      const character = variation(node.id);
       const nested = children.get(node.id);
       const positions = nested.map(child => place(child, depth + 1));
-      const y = positions.length ? (positions[0] + positions.at(-1)) / 2 : row++ * spacingY;
-      maxDepth = Math.max(maxDepth, depth);
-      points.set(node.id, { x: direction * depth * spacingX, y, depth, side });
+      // Different gaps leave breathing room for long labels without lining the tips up in rows.
+      const y = positions.length
+        ? (positions[0] + positions.at(-1)) / 2 + (character - .5) * 28
+        : row;
+      if (!positions.length) row += 96 + character * 32;
+      const offset = (character - .5) * 30;
+      const point = { x: direction * (depth * columnGap + offset), y, depth };
+      points.set(node.id, point);
+      placed.push(point);
       return y;
     };
     for (const branch of branches) place(branch, 1);
+    if (!placed.length) return;
+    const coordinates = placed.map(point => point.y);
+    const center = (Math.min(...coordinates) + Math.max(...coordinates)) / 2;
+    const bias = side === 0 ? 28 : -36;
+    for (const point of placed) point.y += bias - center;
   });
+  const positions = [...points.values()];
   return {
     points,
-    width: Math.max(370, maxDepth * spacingX * 2 + 126),
-    height: Math.max(264, (Math.max(...balance) - 1) * spacingY + 150)
+    width: Math.ceil(Math.max(370, Math.max(...positions.map(point => Math.abs(point.x))) * 2 + 120)),
+    height: Math.ceil(Math.max(264, Math.max(...positions.map(point => Math.abs(point.y))) * 2 + 112))
   };
 }
 
@@ -44,12 +56,21 @@ export function drawMindMap(canvas, layout, nodes, animated) {
   const edges = nodes.slice(1).map(node => {
     const end = layout.points.get(node.id);
     const from = layout.points.get(node.parent);
-    const direction = end.x > from.x ? 1 : -1;
-    const bend = (end.x - from.x) * .48;
+    const dx = end.x - from.x;
+    const dy = end.y - from.y;
+    const direction = Math.sign(dx);
+    const length = Math.hypot(dx, dy);
+    const handwriting = variation(node.id + '/curve');
+    const bow = (handwriting - .5) * 58;
+    const start = from.depth ? 21 : 16;
     const path = new Path2D();
-    path.moveTo(from.x + direction * 35, from.y + (end.y >= from.y ? 2 : -2));
-    path.bezierCurveTo(from.x + bend, from.y, end.x - bend * .8, end.y, end.x - direction * 13, end.y);
-    return { path, id: node.id, length: Math.abs(end.x - from.x) + Math.abs(end.y - from.y) + 25 };
+    path.moveTo(from.x + dx / length * start, from.y + dy / length * start);
+    path.bezierCurveTo(
+      from.x + dx * (.3 + handwriting * .16), from.y + dy * .18 + bow,
+      from.x + dx * (.64 + handwriting * .13), from.y + dy * .78 + bow * .55,
+      end.x - direction * 9, end.y
+    );
+    return { path, id: node.id, length: length + 45 };
   });
 
   let frame;
