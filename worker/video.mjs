@@ -91,11 +91,19 @@ export async function handleVideoRequest(request, config, upstream = (...args) =
       redirect: 'manual',
       signal: controller.signal
     }));
-    const reservation = document && readReservation(document, claims.sub);
+    const stopping = url.pathname === stopPath;
+    let reservation = document && readReservation(document, claims.sub);
+    if (!reservation && stopping && document && /^[a-zA-Z0-9_-]{1,128}$/.test(claims.sub)) {
+      const adminUrl = new URL(reservationUrl);
+      adminUrl.pathname = adminUrl.pathname.replace(/\/meetings\/[^/]+$/, '/admins/' + claims.sub);
+      const admin = await upstream(adminUrl, {
+        headers: { Authorization: 'Bearer ' + credential }, redirect: 'manual', signal: controller.signal
+      });
+      if (admin.ok) reservation = { status: document.fields?.status?.stringValue };
+    }
     if (!reservation) return reply(403, { error: denied });
 
     stage = 'livekit';
-    const stopping = url.pathname === stopPath;
     if (stopping && !['cancelled', 'completed'].includes(reservation.status)) return reply(403, { error: denied });
     if (!stopping && reservation.status !== 'confirmed') return reply(403, { error: denied });
 

@@ -6,9 +6,14 @@ service cloud.firestore {
   function admin() { return signed() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
   function owner(uid) { return signed() && request.auth.uid == uid; }
   function text(v,n) { return v is string && v.size() > 0 && v.size() <= n; }
-  function clean(v,n) { return text(v,n) && !v.matches('(?i).*(https?://|www[.]|[a-z0-9._%+-]+@[a-z0-9.-]+[.][a-z]{2,}|01[016789][ .-]?[0-9]{3,4}[ .-]?[0-9]{4}|instagram|open[.]kakao|discord[.]gg|카톡[ ]*(아이디|계정|:)|인스타[ ]*(아이디|계정|:)).*'); }
+  function clean(v,n) { return text(v,n) && !v.matches('(?is).*(https?://|www[.]|[a-z0-9._%+-]+@[a-z0-9.-]+[.][a-z]{2,}|(^|[[:space:]:：])@[a-z0-9_.]+|0[0-9]{1,3}[ .()-]*[0-9]{3,4}[ .()-]*[0-9]{4}|01[016789]([ .()-]*[0-9]){7,8}|open[.]kakao|discord[.]gg|t[.]me/|(카카오톡|카톡|인스타(그램)?|텔레그램|디스코드|kakao|instagram|telegram|discord).{0,16}(아이디|계정|친추|디엠|알려줘|연락줘|id|dm)).*'); }
   function book(uid) { return get(/databases/$(database)/documents/books/$(uid)); }
   function approved(uid) { return exists(/databases/$(database)/documents/books/$(uid)) && book(uid).data.approved == true; }
+  function reportTargetValid(kind,id) {
+   return kind in ['book','question','answer'] ||
+    (kind == 'meeting' && request.auth.uid in get(/databases/$(database)/documents/meetings/$(id)).data.participants) ||
+    (kind == 'thread' && request.auth.uid in get(/databases/$(database)/documents/threads/$(id)).data.participants);
+  }
   function roomParticipant(uid) { let access = /databases/$(database)/documents/roomAccess/$(uid)/members/$(request.auth.uid); return verified() && (owner(uid) || (exists(access) && get(/databases/$(database)/documents/meetings/$(get(access).data.meetingId)).data.status == 'confirmed')); }
   match /admins/{uid} { allow get: if owner(uid); allow list,write: if false; }
   match /users/{uid} {
@@ -23,6 +28,12 @@ service cloud.firestore {
     allow delete: if owner(uid);
    }
    match /notes/{id} { allow read: if owner(uid); allow write: if owner(uid) && request.resource.data.keys().hasOnly(['rating','summary','nextGoal','publicNote','publicConsent']) && request.resource.data.rating in [1,2,3,4,5] && text(request.resource.data.summary,1200) && text(request.resource.data.nextGoal,400); }
+   match /mindMaps/{id} {
+    allow read,delete: if verified() && owner(uid) && id == 'personal';
+    allow create,update: if verified() && owner(uid) && id == 'personal' &&
+      request.resource.data.keys().hasOnly(['graph','updatedAt']) &&
+      text(request.resource.data.graph,12000) && request.resource.data.updatedAt == request.time;
+   }
   }
   match /mentorApplications/{uid} {
    allow get: if owner(uid) || admin(); allow list: if admin();
@@ -56,6 +67,9 @@ service cloud.firestore {
   }
   match /meetings/{id} {
    allow read: if (verified() && request.auth.uid in resource.data.participants) || admin();
+   allow update: if verified() && admin() && resource.data.status == 'confirmed' &&
+     request.resource.data.status == 'cancelled' && request.resource.data.updatedAt == request.time &&
+     request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt']);
    allow create: if verified() && request.resource.data.keys().hasOnly(['participants','menteeUid','mentorUid','bookId','slotId','slotLabel','meetingDate','topic','question','status','createdAt']) && request.resource.data.participants == [request.auth.uid,request.resource.data.mentorUid] && request.resource.data.menteeUid == request.auth.uid && request.resource.data.mentorUid != request.auth.uid && request.resource.data.bookId == request.resource.data.mentorUid && approved(request.resource.data.mentorUid) && request.resource.data.status == 'requested' && book(request.resource.data.mentorUid).data.slots[0].id == request.resource.data.slotId && book(request.resource.data.mentorUid).data.slots[0].date == request.resource.data.meetingDate && book(request.resource.data.mentorUid).data.slots[0].label == request.resource.data.slotLabel && book(request.resource.data.mentorUid).data.slots[0].startsAt > request.time.toMillis() && clean(request.resource.data.topic,100) && (request.resource.data.question == '' || clean(request.resource.data.question,500)) && request.resource.data.createdAt == request.time;
    allow update: if verified() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt']) && request.resource.data.updatedAt == request.time && ((owner(resource.data.mentorUid) && ((resource.data.status == 'requested' && request.resource.data.status == 'declined') || (resource.data.status == 'requested' && request.resource.data.status == 'confirmed' && getAfter(/databases/$(database)/documents/books/$(resource.data.mentorUid)).data.busyMeetingId == id && (book(resource.data.mentorUid).data.busyUntil == '' || book(resource.data.mentorUid).data.busyUntil < resource.data.meetingDate || book(resource.data.mentorUid).data.busyFrom > resource.data.meetingDate)) || (resource.data.status == 'confirmed' && request.resource.data.status == 'completed'))) || (request.auth.uid in resource.data.participants && resource.data.status in ['requested','confirmed'] && request.resource.data.status == 'cancelled'));
   }
@@ -67,8 +81,9 @@ service cloud.firestore {
   }
   match /reports/{id} {
    allow read: if admin() || owner(resource.data.uid);
-   allow create: if verified() && owner(request.resource.data.uid) && request.resource.data.keys().hasOnly(['uid','kind','target','reason','detail','status','createdAt']) && text(request.resource.data.kind,30) && text(request.resource.data.target,180) && text(request.resource.data.reason,80) && request.resource.data.detail.size() <= 600 && request.resource.data.status == 'open' && request.resource.data.createdAt == request.time;
-   allow update: if admin();
+   allow create: if verified() && owner(request.resource.data.uid) && request.resource.data.keys().hasOnly(['uid','kind','target','reason','detail','status','createdAt']) && text(request.resource.data.kind,30) && text(request.resource.data.target,180) && reportTargetValid(request.resource.data.kind,request.resource.data.target) && text(request.resource.data.reason,80) && request.resource.data.detail is string && request.resource.data.detail.size() <= 600 && request.resource.data.status == 'open' && request.resource.data.createdAt == request.time;
+   allow update: if admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) &&
+     request.resource.data.status in ['reviewing','reviewed'];
   }
   match /support/{id} {
    allow read: if admin() || owner(resource.data.uid);
