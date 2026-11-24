@@ -1,3 +1,4 @@
+import {handleReportMail} from './report-mail.mjs';
 import { handleVideoRequest, isVideoRoute } from './video.mjs';
 
 const aliases = new Map([
@@ -9,6 +10,7 @@ export function createWorker(assets, firebase) {
   return {
     async fetch(request, env = {}) {
       const url = new URL(request.url);
+      if (['/api/reports/notify','/api/reports/mail-status'].includes(url.pathname)) return handleReportMail(request, { ...firebase, ...env });
       if (isVideoRoute(url.pathname)) return handleVideoRequest(request, { ...firebase, ...env });
       if (request.method !== 'GET' && request.method !== 'HEAD') return new Response(null, { status: 405 });
       const asset = assets.get(aliases.get(url.pathname) || url.pathname);

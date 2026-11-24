@@ -4,12 +4,13 @@
 
 - [모바일 앱](https://wonju-story-library.lively-apple-0815.chatgpt.site/mobile)
 - [PC 앱](https://wonju-story-library.lively-apple-0815.chatgpt.site/desktop.html)
+- [2026.11.25 개발 업데이트](2026-11-25-development-update.md)
 - [개발 기록과 Firebase 안내](firebase-notes.md)
 - [형상관리 안내](version-control.md)
 
 ## 구성
 
-`dist/`의 HTML·CSS·JavaScript를 그대로 실행하는 정적 웹앱입니다. Firebase Authentication과 Firestore를 사용합니다. 얼굴 사진과 소개가 있는 기본 사람책은 가상 예시입니다.
+`dist/`의 HTML·CSS·JavaScript와 `worker/`의 서버 API로 구성됩니다. Firebase Authentication·Firestore, LiveKit 화상 멘토링, Resend 신고 메일을 사용합니다. 로컬 정적 서버만 실행하면 서버 API는 작동하지 않습니다. 얼굴 사진과 소개가 있는 기본 사람책은 가상 예시입니다.
 
 관심 분야·고민 통합 검색, 추천 서가, 멘토 프로필, 질문·대화, 멘토링 신청·일정, 신고·사서 상담, 개인 활동 책갈피를 제공합니다. 실제 계정, 승인 멘토와 운영 절차의 준비가 필요합니다.
 

@@ -1,0 +1,14 @@
+.btn,.icon-btn,.filter-launch,.chip,.simple-tabs button,.bottom-nav a,.shelf-bookmark{transition:background-color .18s,color .18s,border-color .18s,box-shadow .18s,scale .14s;touch-action:manipulation}
+.btn:active:not(:disabled),.icon-btn:active,.filter-launch:active,.chip:active,.simple-tabs button:active,.bottom-nav a:active,.shelf-bookmark:active{scale:.96}
+.book-spine{transition:transform .2s cubic-bezier(.2,.75,.25,1),box-shadow .2s;will-change:auto}
+.book-spine:active{transform:translateY(-9px) rotate(-1deg);box-shadow:7px 5px 12px #3c2e2838}
+.shelf-scroll.is-dragging .book-spine:active{transform:rotate(var(--shelf-lean,0deg))}
+.simple-tabs{position:relative}
+.simple-tabs[data-motion-ready] button[aria-pressed=true]{border-bottom-color:transparent}
+.simple-tabs[data-motion-ready]::after{content:'';position:absolute;bottom:0;left:var(--tab-left,0px);width:var(--tab-width,0px);height:3px;background:#214f43;border-radius:2px;pointer-events:none;transition:left .22s cubic-bezier(.2,.75,.25,1),width .22s}
+.shelf-bookmark.saved,.shelf-bookmark.motion-saved{background:#d6dfa9;color:#355b43;border-color:#a9bc8e}
+.shelf-bookmark svg,.reader-actions [data-action=save-reader] svg{transform-origin:center;overflow:visible}
+.reader-actions [data-action=save-reader][aria-pressed=true]{background:#e6eedb;color:#31583e;border-color:#aabc99}
+.save-confirmed{animation:save-confirmed .42s ease-out}
+@keyframes save-confirmed{0%{box-shadow:0 0 0 0 #6c8c5e70}100%{box-shadow:0 0 0 10px #6c8c5e00}}
+@media(prefers-reduced-motion:reduce){.btn,.icon-btn,.filter-launch,.chip,.simple-tabs button,.bottom-nav a,.shelf-bookmark,.book-spine,.simple-tabs::after{transition:none!important}.btn:active,.icon-btn:active,.filter-launch:active,.chip:active,.simple-tabs button:active,.bottom-nav a:active,.shelf-bookmark:active{scale:1}.book-spine:active{transform:none}.save-confirmed{animation:none!important}}

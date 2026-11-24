@@ -26,7 +26,7 @@ function input(path = 'token', overrides = {}, uid = 'mentorA', verified = true)
   });
 }
 
-function services({ status = 'confirmed', participants = ['menteeA','mentorA'], upstreamForbidden = false } = {}) {
+function services({ status = 'confirmed', participants = ['menteeA','mentorA'], group = false, duration = 30, upstreamForbidden = false } = {}) {
   const calls = [];
   const fakeFetch = async (url, init) => {
     const address = new URL(url);
@@ -35,9 +35,9 @@ function services({ status = 'confirmed', participants = ['menteeA','mentorA'], 
       if (upstreamForbidden) return new Response(null, { status: 403 });
       const string = stringValue => ({ stringValue });
       return Response.json({ fields: {
-        status: string(status), mentorUid: string('mentorA'), menteeUid: string('menteeA'),
+        ...(group ? {kind:string('group')} : {}), status: string(status), mentorUid: string('mentorA'), menteeUid: string('menteeA'),
         participants: { arrayValue: { values: participants.map(string) } },
-        slotId: string(String(start)), slotLabel: string('19:30 · 30분')
+        slotId: string(String(start)), slotLabel: string('19:30 · '+duration+'분')
       } });
     }
     assert.equal(address.hostname, 'wonju-test.livekit.cloud');
@@ -87,7 +87,7 @@ test('guest, unverified account, unrelated accounts, malformed and inactive rese
 test('reservation window controls early and expired entry', async () => {
   const fake = services().fakeFetch;
   assert.equal((await handleVideoRequest(input(), config, fake, () => start - 300001)).status, 409);
-  assert.equal((await handleVideoRequest(input(), config, fake, () => start - 300000)).status, 200);
+  assert.equal((await handleVideoRequest(input(), config, fake, () => start)).status, 200);
   assert.equal((await handleVideoRequest(input(), config, fake, () => start + 1800000)).status, 409);
 });
 
@@ -96,7 +96,35 @@ test('stopping requires an ended reservation and requests removal for each booke
     const { fakeFetch, calls } = services({ status });
     const result = await handleVideoRequest(input('stop'), config, fakeFetch, now);
     assert.equal(result.status, status === 'confirmed' ? 403 : 200);
-    assert.deepEqual(calls.map(x => x.identity), status === 'confirmed' ? [] : ['mentor','mentee']);
+    assert.deepEqual(calls.map(x => x.identity).sort(), status === 'confirmed' ? [] : ['mentee','mentor']);
     assert.ok(calls.every(x => x.revoke_token_ts > Math.floor(now() / 1000)));
   }
+});
+
+
+test('group admits only accepted participants with distinct identities and no more than four mentees', async () => {
+ const participants=['mentorA','menteeA','menteeB','menteeC','menteeD'];
+ const identities=[]; const rooms=[];
+ for(const uid of participants){
+  const r=await handleVideoRequest(input('token',{},uid),config,services({group:true,participants,duration:60}).fakeFetch,now);
+  assert.equal(r.status,200); const body=await r.json(),t=checkToken(body.token);identities.push(t.sub);rooms.push(t.video.room);
+  assert.equal(body.validForMs,3599000);
+ }
+ assert.equal(new Set(identities).size,5);assert.equal(new Set(rooms).size,1);
+ for(const extra of [{uid:'pendingApplicant',participants},{uid:'mentorA',participants:[...participants,'menteeE']},{uid:'mentorA',participants:['mentorA','menteeA','menteeA']}]){
+  const r=await handleVideoRequest(input('token',{},extra.uid),config,services({group:true,participants:extra.participants}).fakeFetch,now);assert.equal(r.status,403);
+ }
+});
+test('maximum duration and expiry cannot be extended by rejoining',async()=>{
+ for(const duration of [61,90,120,0])assert.equal((await handleVideoRequest(input(),config,services({duration}).fakeFetch,now)).status,409);
+ const fetch=services({duration:60}).fakeFetch;
+ assert.equal((await handleVideoRequest(input(),config,fetch,()=>start-1)).status,409);
+ assert.equal((await handleVideoRequest(input(),config,fetch,()=>start+3600000)).status,409);
+ const late=await handleVideoRequest(input(),config,fetch,()=>start+3500000);
+ assert.equal((await late.json()).validForMs,100000);
+});
+test('expired group removes all admitted identities even when reservation remains confirmed',async()=>{
+ const service=services({group:true,duration:60,participants:['mentorA','menteeA','menteeB','menteeC','menteeD']});
+ assert.equal((await handleVideoRequest(input('stop'),config,service.fakeFetch,()=>start+3600000)).status,200);
+ assert.deepEqual(service.calls.map(c=>c.identity),['mentor','mentee-menteeA','mentee-menteeB','mentee-menteeC','mentee-menteeD']);
 });

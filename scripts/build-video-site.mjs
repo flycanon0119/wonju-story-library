@@ -35,10 +35,10 @@ const project = config.match(/projectId\s*:\s*['"]([a-z0-9-]+)['"]/)?.[1];
 if (!project) throw Error('A Firebase web configuration is required for the Sites build.');
 
 const video = (await readFile('worker/video.mjs', 'utf8')).replace(/^export /gm, '');
-const site = (await readFile('worker/site.mjs', 'utf8')).replace(/^import .*\n/, '').replace(/^export /gm, '');
+const site = (await readFile('worker/site.mjs', 'utf8')).replace(/^import .*\r?\n/gm, '').replace(/^export /gm, '');
 await mkdir('dist/server', { recursive: true });
 await writeFile('dist/server/index.js', [
-  video, site,
+  video, (await readFile('worker/report-mail.mjs','utf8')).replace(/^export /gm,''), site,
   'const assets = new Map(Object.entries({' + entries.join(',\n') + '}));',
   'export default createWorker(assets, ' + JSON.stringify({ FIREBASE_PROJECT_ID: project }) + ');'
 ].join('\n'));

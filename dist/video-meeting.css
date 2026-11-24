@@ -25,3 +25,5 @@
   .video-controls button { flex: 1 0 40%; }
   .video-controls [data-video="report"] { color: #902d23; }
 }
+
+.video-remotes{display:contents}.video-stage{grid-template-columns:repeat(2,minmax(0,1fr))}.video-tile{min-width:0;min-height:120px}.video-countdown{font-weight:700;color:var(--green,#214f42)}.group-session{border-top:1px solid #dce1d4;padding:18px 0}.group-list .btn{margin:4px}@media(max-width:480px){.video-stage{gap:8px}.video-tile{min-height:105px}.video-tile video{max-height:190px}}

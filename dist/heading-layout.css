@@ -1,0 +1,6 @@
+.library-welcome,.mobile-app .library-welcome{display:block;padding:2px 0 24px;max-width:100%;height:auto;min-height:0}
+.library-welcome>div{min-width:0;max-width:100%}
+.library-welcome>.library-sprout{display:none}
+.library-welcome h1,.mobile-app .library-welcome h1{white-space:normal;word-break:keep-all;overflow-wrap:break-word;font-size:clamp(25px,3vw,34px);line-height:1.5;max-width:25ch;letter-spacing:-.6px;margin:10px 0 12px}
+.library-welcome p,.mobile-app .library-welcome p{max-width:42rem;font-size:15px;line-height:1.8;margin:0;word-break:keep-all;overflow-wrap:break-word}
+.library-welcome .eyebrow,.mobile-app .library-welcome .eyebrow{font-size:12px;letter-spacing:.03em;line-height:1.6}

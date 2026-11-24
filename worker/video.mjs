@@ -1,7 +1,7 @@
 const encoder = new TextEncoder();
 const tokenPath = '/api/video/token';
 const stopPath = '/api/video/stop';
-const denied = '확정된 만남의 멘토와 멘티만 입장할 수 있어요.';
+const denied = '확정된 멘토링의 멘토와 멘티만 입장할 수 있어요.';
 
 function reply(status, body) {
   return Response.json(body, {
@@ -29,13 +29,17 @@ function readReservation(document, uid) {
   const mentor = fields.mentorUid?.stringValue;
   const mentee = fields.menteeUid?.stringValue;
   const participants = fields.participants?.arrayValue?.values?.map(value => value.stringValue);
-  if (!mentor || !mentee || mentor === mentee || participants?.length !== 2 ||
-      !participants.includes(mentor) || !participants.includes(mentee)) return null;
-  const role = uid === mentor ? 'mentor' : uid === mentee ? 'mentee' : null;
-  if (!role) return null;
+  const group = fields.kind?.stringValue === 'group';
+  if (!mentor || !Array.isArray(participants) || new Set(participants).size !== participants.length ||
+      participants.some(id => !/^[a-zA-Z0-9_-]{1,128}$/.test(id)) || !participants.includes(mentor)) return null;
+  if (group ? participants.length < 1 || participants.length > 5 :
+      !mentee || mentor === mentee || participants.length !== 2 || !participants.includes(mentee)) return null;
+  const identity = id => id === mentor ? 'mentor' : group ? 'mentee-' + id : 'mentee';
+  if (!participants.includes(uid)) return null;
   const startsAt = Number(fields.slotId?.stringValue);
-  const minutes = Number(fields.slotLabel?.stringValue?.match(/ · (20|30)분$/)?.[1]);
-  return { role, status: fields.status?.stringValue, startsAt, endsAt: startsAt + minutes * 60000 };
+  const minutes = Number(fields.slotLabel?.stringValue?.match(/ · (20|30|45|60)분$/)?.[1]);
+  return { role: identity(uid), identities: participants.map(identity), status: fields.status?.stringValue,
+    startsAt, endsAt: startsAt + minutes * 60000 };
 }
 
 async function upstreamJson(response) {
@@ -64,12 +68,12 @@ export async function handleVideoRequest(request, config, upstream = (...args) =
       return reply(503, { error: '화상방 연결을 준비하고 있어요. 사서에게 문의해주세요.' });
     }
     if (!(request.headers.get('Content-Type') || '').startsWith('application/json')) {
-      return reply(400, { error: '만남을 다시 선택해주세요.' });
+      return reply(400, { error: '멘토링을 다시 선택해주세요.' });
     }
     let meetingId;
-    try { ({ meetingId } = await request.json()); } catch { return reply(400, { error: '만남을 다시 선택해주세요.' }); }
+    try { ({ meetingId } = await request.json()); } catch { return reply(400, { error: '멘토링을 다시 선택해주세요.' }); }
     if (typeof meetingId !== 'string' || !/^[a-zA-Z0-9_-]{1,128}$/.test(meetingId)) {
-      return reply(400, { error: '만남을 다시 선택해주세요.' });
+      return reply(400, { error: '멘토링을 다시 선택해주세요.' });
     }
 
     let claims;
@@ -99,12 +103,12 @@ export async function handleVideoRequest(request, config, upstream = (...args) =
       const admin = await upstream(adminUrl, {
         headers: { Authorization: 'Bearer ' + credential }, redirect: 'manual', signal: controller.signal
       });
-      if (admin.ok) reservation = { status: document.fields?.status?.stringValue };
+      if (admin.ok) reservation = readReservation(document, document.fields?.mentorUid?.stringValue);
     }
     if (!reservation) return reply(403, { error: denied });
 
     stage = 'livekit';
-    if (stopping && !['cancelled', 'completed'].includes(reservation.status)) return reply(403, { error: denied });
+    if (stopping && !['cancelled', 'completed'].includes(reservation.status) && !(Number.isSafeInteger(reservation.endsAt) && now() >= reservation.endsAt)) return reply(403, { error: denied });
     if (!stopping && reservation.status !== 'confirmed') return reply(403, { error: denied });
 
     const instant = now();
@@ -119,7 +123,7 @@ export async function handleVideoRequest(request, config, upstream = (...args) =
         sub: 'room-service', nbf: seconds, exp: seconds + 30, video: { room, roomAdmin: true }
       });
       const api = new URL(config.LIVEKIT_URL).origin.replace(/^wss:/, 'https:');
-      const removals = await Promise.all(['mentor', 'mentee'].map(identity =>
+      const removals = await Promise.all(reservation.identities.map(identity =>
         upstream(api + '/twirp/livekit.RoomService/RemoveParticipant', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + adminToken },
@@ -135,14 +139,15 @@ export async function handleVideoRequest(request, config, upstream = (...args) =
     if (!Number.isSafeInteger(reservation.startsAt) || reservation.startsAt <= 0 || !Number.isSafeInteger(reservation.endsAt)) {
       return reply(409, { error: '예약 시간을 확인할 수 없어요. 사서에게 문의해주세요.' });
     }
-    if (instant < reservation.startsAt - 5 * 60000) {
-      return reply(409, { error: '시작 5분 전부터 화상방에 입장할 수 있어요.' });
+    if (instant < reservation.startsAt) {
+      return reply(409, { error: '예약 시작 시각부터 화상방에 입장할 수 있어요.' });
     }
     const expires = Math.min(seconds + 60, Math.floor(reservation.endsAt / 1000));
     if (expires <= seconds) return reply(409, { error: '예약 시간이 끝났어요.' });
 
     const token = await issueToken(config, key, {
       sub: reservation.role, nbf: seconds, exp: expires,
+      name: reservation.role === 'mentor' ? '멘토' : '멘티 ' + (reservation.identities.filter(id => id !== 'mentor').indexOf(reservation.role) + 1),
       video: {
         room, roomJoin: true, canPublish: true, canSubscribe: true, canPublishData: false,
         canPublishSources: ['camera', 'microphone']

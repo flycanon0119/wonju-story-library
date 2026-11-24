@@ -36,6 +36,7 @@ export function createVideoMeeting({ openModal, closeModal, getUser, report, esc
     if (!session) return;
     current = undefined;
     clearTimeout(session.timer);
+    clearInterval(session.clock);
     void session.room?.disconnect().catch(() => {});
   }
 
@@ -63,13 +64,13 @@ export function createVideoMeeting({ openModal, closeModal, getUser, report, esc
 
   function open(meeting) {
     const user = getUser();
-    if (!user?.emailVerified || meeting?.status !== 'confirmed' || ![meeting.mentorUid, meeting.menteeUid].includes(user.uid)) return;
+    if (!user?.emailVerified || meeting?.status !== 'confirmed' || !meeting.participants?.includes(user.uid)) return;
     disconnect();
     openModal('화상 멘토링', '<section class="modal-body video-meeting">' +
       '<p class="video-time">' + escape(meeting.slotLabel) + '</p>' +
-      '<div class="video-stage" hidden><div class="video-tile"><span>대화 상대</span><div data-video="remote"></div></div>' +
+      '<p class="video-countdown" role="timer"></p><div class="video-stage" hidden><div data-video="remote" class="video-remotes"></div>' +
       '<div class="video-tile"><span>내 화면</span><div data-video="local"></div></div></div>' +
-      '<p class="video-status" role="status" aria-live="polite">예약 시간 5분 전부터 입장할 수 있어요. 카메라와 마이크는 입장 후 켤 수 있어요.</p>' +
+      '<p class="video-status" role="status" aria-live="polite">예약 시작 시각부터 입장할 수 있어요. 카메라와 마이크는 입장 후 켤 수 있어요.</p>' +
       '<div class="video-controls"><button class="btn primary" type="button" data-video="join">화상방 입장</button>' +
       '<button class="btn" type="button" data-video="camera" aria-pressed="false" hidden>카메라 켜기</button>' +
       '<button class="btn" type="button" data-video="mic" aria-pressed="false" hidden>마이크 켜기</button>' +
@@ -92,6 +93,7 @@ export function createVideoMeeting({ openModal, closeModal, getUser, report, esc
       audio.hidden = !connected || session.room.canPlaybackAudio;
       if (!connected) {
         for (const track of media.keys()) detach(track);
+        select('remote').replaceChildren();
         for (const [button, label] of [[camera, '카메라'], [mic, '마이크']]) {
           button.setAttribute('aria-pressed', 'false');
           button.textContent = label + ' 켜기';
@@ -99,7 +101,17 @@ export function createVideoMeeting({ openModal, closeModal, getUser, report, esc
       }
     }
 
-    function attach(track, target) {
+    function remoteTile(participant) {
+      let tile = [...select('remote').children].find(el => el.dataset.identity === participant.identity);
+      if (!tile) {
+        tile = document.createElement('div'); tile.className = 'video-tile'; tile.dataset.identity = participant.identity;
+        const label = document.createElement('span');
+        label.textContent = participant.name || (participant.identity === 'mentor' ? '멘토' : '멘티');
+        tile.append(label); select('remote').append(tile);
+      }
+      return tile;
+    }
+    function attach(track, target, participant) {
       detach(track);
       const element = track.attach();
       element.autoplay = true;
@@ -107,7 +119,7 @@ export function createVideoMeeting({ openModal, closeModal, getUser, report, esc
         element.playsInline = true;
         element.muted = target === 'local';
       }
-      select(target).append(element);
+      (target === 'remote' ? remoteTile(participant) : select(target)).append(element);
       media.set(track, element);
     }
 
@@ -128,46 +140,55 @@ export function createVideoMeeting({ openModal, closeModal, getUser, report, esc
       status.textContent = '예약과 화상방 연결을 확인하고 있어요…';
       let room;
       try {
+        const requestedAt = Date.now();
         const [pass, sdk] = await Promise.all([callApi('token', meeting.id, user), loadSdk()]);
         if (current !== session || !panel.isConnected || !dialog.open) return;
         if (!sdk.isBrowserSupported()) throw Error('이 브라우저에서는 화상 통화를 지원하지 않아요. Safari 또는 Chrome으로 열어주세요.');
         room = new sdk.Room({ adaptiveStream: true });
         session.room = room;
-        room.on(sdk.RoomEvent.TrackSubscribed, track => attach(track, 'remote'));
+        room.on(sdk.RoomEvent.TrackSubscribed, (track, publication, participant) => attach(track, 'remote', participant));
         room.on(sdk.RoomEvent.TrackUnsubscribed, detach);
         room.on(sdk.RoomEvent.LocalTrackPublished, publication => {
           if (publication.track?.kind === 'video') attach(publication.track, 'local');
         });
         room.on(sdk.RoomEvent.LocalTrackUnpublished, publication => detach(publication.track));
         room.on(sdk.RoomEvent.AudioPlaybackStatusChanged, () => { audio.hidden = room.canPlaybackAudio || join.hidden === false; });
-        room.on(sdk.RoomEvent.ParticipantConnected, () => { status.textContent = '대화 상대가 입장했어요.'; });
-        room.on(sdk.RoomEvent.ParticipantDisconnected, () => {
+        room.on(sdk.RoomEvent.ParticipantConnected, participant => { remoteTile(participant); status.textContent = '참가자가 입장했어요.'; });
+        room.on(sdk.RoomEvent.ParticipantDisconnected, participant => {
           for (const [track, element] of media) {
-            if (select('remote').contains(element)) detach(track);
+            if (element.closest('[data-identity]')?.dataset.identity === participant.identity) detach(track);
           }
-          status.textContent = '대화 상대가 화상방에서 나갔어요.';
+          [...select('remote').children].find(el => el.dataset.identity === participant.identity)?.remove();
+          status.textContent = '참가자가 화상방에서 나갔어요.';
         });
         room.on(sdk.RoomEvent.Reconnecting, () => { status.textContent = '네트워크를 다시 연결하고 있어요…'; });
         room.on(sdk.RoomEvent.Reconnected, () => { status.textContent = '화상방에 다시 연결됐어요.'; });
         room.on(sdk.RoomEvent.Disconnected, reason => {
           if (current !== session) return;
           clearTimeout(session.timer);
+    clearInterval(session.clock);
           showConnected(false);
           status.textContent = reason === sdk.DisconnectReason.PARTICIPANT_REMOVED
-            ? '이 만남이 종료됐어요.' : '연결이 끊겼어요. 예약 시간 안에 다시 입장할 수 있어요.';
+            ? '이 멘토링이 종료됐어요.' : '연결이 끊겼어요. 예약 시간 안에 다시 입장할 수 있어요.';
         });
         await room.connect(pass.serverUrl, pass.token);
         if (current !== session || !panel.isConnected || !dialog.open) {
           await room.disconnect();
           return;
         }
+        room.remoteParticipants.forEach(remoteTile);
         showConnected(true);
         status.textContent = room.remoteParticipants.size ? '화상방에 연결됐어요.' : '대화 상대의 입장을 기다리고 있어요.';
+        const deadline = requestedAt + pass.validForMs;
+        const updateClock = () => { const left = Math.max(0, Math.ceil((deadline-Date.now())/1000)); panel.querySelector('.video-countdown').textContent = `남은 시간 ${Math.floor(left/60)}분 ${left%60}초 · 최대 60분`; };
+        updateClock(); session.clock = setInterval(updateClock, 1000);
         session.timer = setTimeout(() => {
+          clearInterval(session.clock);
+          void stop(meeting.id).catch(() => {});
           void room.disconnect().finally(() => {
             if (current === session) status.textContent = '예약 시간이 끝났어요.';
           });
-        }, Math.max(0, pass.validForMs));
+        }, Math.max(0, deadline - Date.now()));
       } catch (error) {
         await room?.disconnect().catch(() => {});
         if (current === session) status.textContent = room

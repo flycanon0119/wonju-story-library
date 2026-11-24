@@ -62,6 +62,7 @@ export function installMentorWriting(form) {
         button.onclick = () => {
           [parts[index],parts[next]] = [parts[next],parts[index]];
           intro.value = parts.join('');
+          intro.dispatchEvent(new Event('input',{bubbles:true}));
           drawParagraphs(order + direction,direction);
           if (checked) runSpellcheck();
           else status.textContent = '문단 순서를 바꿨어요.';
@@ -97,6 +98,7 @@ export function installMentorWriting(form) {
       button.onclick = () => {
         if (intro.value !== before) { runSpellcheck(); return; }
         intro.setRangeText(match.replacement, match.index, match.index + match.original.length);
+        intro.dispatchEvent(new Event('input',{bubbles:true}));
         drawParagraphs();
         runSpellcheck();
         (suggestions.querySelector('button') || check).focus({ preventScroll:true });
