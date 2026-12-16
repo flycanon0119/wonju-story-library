@@ -46,7 +46,7 @@ export function installActivityBookmarks(cloud, edit, redraw) {
     return list.length?`<div class="activity-bookmark-grid">${list.map(e=>paper(e)).join('')}</div>${completed(bookId).some(m=>!cloud.notes.some(n=>n.id===m.id))?`<button class="btn" data-action="activity-write" data-id="${esc(bookId||'')}">다른 멘토링의 책갈피 남기기</button>`:''}`:empty(bookId);
   }
   function shelfSection() {
-    return `<section class="activity-bookmark-shelf" aria-labelledby="activity-shelf-heading"><div class="section-line"><div><span class="eyebrow">MY STORY BOOKMARKS</span><h2 id="activity-shelf-heading">나만의 책갈피 ${cloud.user&&cloud.notesReady?`<small>${entries().length}개</small>`:''}</h2></div><span class="activity-private-label">${icon('shield')} 나만 보기</span></div><p class="activity-section-intro">멘토링에서 얻은 힌트와 다음 활동을 사람책에 꽂아두었어요.</p>${content()}</section>`;
+    return `<section class="activity-bookmark-shelf" aria-labelledby="activity-shelf-heading"><div class="section-line"><div><h2 id="activity-shelf-heading">나만의 책갈피 ${cloud.user&&cloud.notesReady?`<small>${entries().length}개</small>`:''}</h2></div><span class="activity-private-label">${icon('shield')} 나만 보기</span></div><p class="activity-section-intro">멘토링에서 얻은 힌트와 다음 활동을 사람책에 꽂아두었어요.</p>${content()}</section>`;
   }
   function bookSection(id) {
     return `<section id="activity-bookmarks-in-book" class="activity-bookmark-section" data-book="${esc(id)}" data-private-bookmark><div class="section-line"><h3>이 책에 꽂아둔 나만의 책갈피</h3><span class="activity-private-label">${icon('shield')} 나만 보기</span></div>${content(id)}</section>`;

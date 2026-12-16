@@ -65,6 +65,13 @@ export function installMentorSchedule({cloud,liveBook,loggedIn,safe,db,doc,colle
   if(el.dataset.schedule==='reload'){const host=el.closest('[data-slot-list]'),b=liveBook(host.dataset.slotList);if(b)load(b,host);}
   if(el.dataset.schedule==='close'){el.disabled=true;safe(async()=>{if(!loggedIn())return;await updateDoc(ref(cloud.user.uid,el.dataset.slot),{status:'closed'});toast('새 신청을 마감했어요.');await manage();}).finally(()=>{if(el.isConnected)el.disabled=false;});}
  });
- const oldMeetings=meetings;meetings=()=>`${liveBook(cloud.user?.uid)?'<section class="panel"><h2>멘토링 시간표</h2><p>멘티가 신청할 수 있는 날짜와 시간을 관리해요.</p><button class="btn primary" data-schedule="manage">멘토링 시간 관리</button></section>':''}${oldMeetings()}`;
- return {list};
+ function availabilityControl(){
+  if(!cloud.user || !liveBook(cloud.user.uid))return '';
+  return `<button type="button" class="availability-control" data-schedule="manage">
+   <svg aria-hidden="true" viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-9 3v5m-2.5-2.5h5"/></svg>
+   <span><strong>가능 시간 관리</strong><small>멘티에게 공개할 날짜와 시간 설정</small></span>
+   <svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 5 7 7-7 7"/></svg>
+  </button>`;
+ }
+ return {list,availabilityControl};
 }

@@ -46,7 +46,7 @@ export function enableMemoDrag(host, { getText, onDrop, layout, status }) {
     const rect = paper.getBoundingClientRect();
     if (drag.x > rect.left && drag.x < rect.right && drag.y > rect.top && drag.y < rect.bottom) {
       const step=(v,a,b)=>v<a+24?-6:v>b-24?6:0;
-      paper.scrollBy(step(drag.x,rect.left,rect.right),step(drag.y,rect.top,rect.bottom));
+      paper.dispatchEvent(new CustomEvent('map-nudge',{detail:[step(drag.x,rect.left,rect.right),step(drag.y,rect.top,rect.bottom)]}));
     } else {
       for (let el=host;el;el=el.parentElement) {
         if (el.scrollHeight<=el.clientHeight || !/auto|scroll/.test(getComputedStyle(el).overflowY)) continue;

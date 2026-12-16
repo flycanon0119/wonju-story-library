@@ -1,7 +1,7 @@
 // Presentation only: preserve authenticated actions, stored records, and live booking permissions.
 export function installLibraryRefresh() {
   const sprout = `<svg class="library-sprout" viewBox="0 0 100 100" fill="none" aria-hidden="true"><path d="M17 65Q34 57 50 69Q67 57 84 65V86Q67 78 50 89Q33 78 17 86Z" fill="#e6eadb" stroke="currentColor" stroke-width="2"/><path d="M50 69V89M50 63V37M50 48C31 49 25 32 27 23C43 24 53 33 50 48Z" stroke="currentColor" stroke-width="2"/><path d="M50 38C49 24 62 17 75 18C74 32 64 39 50 38Z" fill="#d8e4b9" stroke="currentColor" stroke-width="2"/><circle cx="82" cy="46" r="4" fill="#e4b595"/></svg>`;
-  library = () => `<section class="discovery-welcome library-welcome"><div><span class="eyebrow">원주도서관 · 청소년 멘토링</span><h1>관심 있는 분야의 멘토를 만나보세요.</h1><p>관심 있는 사람책을 골라 읽고, 앱 안에서 화상 멘토링을 신청하세요.</p></div>${sprout}</section>${searchTools()}<div id="discovery-results">${discoveryResults()}</div>`;
+  library = () => `<section class="discovery-welcome library-welcome"><div><h1>관심 있는 분야의 멘토를 만나보세요.</h1><p>관심 있는 사람책을 골라 읽고, 앱 안에서 화상 멘토링을 신청하세요.</p></div></section>${searchTools()}<div id="discovery-results">${discoveryResults()}</div>`;
   mobileLibrary = library;
   const oldTools = searchTools;
   searchTools = () => oldTools().replace('궁금한 분야나 고민을 검색해요','어떤 이야기가 궁금한가요?');
@@ -33,15 +33,15 @@ export function installLibraryRefresh() {
     const template=document.createElement('template');template.innerHTML=oldShelf();
     const fragment=template.content;
     const heading=fragment.querySelector('.page-heading');
-    if(heading)heading.innerHTML='<div class="eyebrow">나의 관심사가 자라는 곳</div><h1>나의 작은 서재</h1><p>담아둔 이야기와 멘토링의 힌트를 이어보세요.</p>';
+    if(heading)heading.innerHTML='<h1>내 공간</h1>';
     const links=fragment.querySelector('.my-space-links');
     const bookmarks=fragment.querySelector('.activity-bookmark-shelf');
     const meta=fragment.querySelector('.result-meta');
     const saved=document.createElement('section');saved.className='personal-saved';saved.id='personal-saved';
-    saved.innerHTML=`<div class="section-line"><div><span class="eyebrow">다시 읽고 싶은 이야기</span><h2>${icon('book')} 담은 책</h2></div></div>`;
+    saved.innerHTML=`<div class="section-line"><div><h2>${icon('book')} 담은 책</h2></div></div>`;
     if(meta){let next=meta.nextSibling;while(next){const following=next.nextSibling;saved.append(next);next=following;}saved.querySelector('.section-line').after(meta);fragment.append(saved);}
     if(bookmarks){bookmarks.id='personal-bookmarks';fragment.append(bookmarks);}
-    const map=document.createElement('section');map.className='personal-map-card';map.innerHTML=`<div class="map-card-art" aria-hidden="true">${sprout}</div><div><span class="eyebrow">내가 발견한 관심사</span><h2>나만의 마인드맵</h2><p>좋아하는 것과 해보고 싶은 일을<br>나만의 가지로 이어보세요.</p><button class="btn primary" data-action="personal-map">마인드맵 펼치기</button></div>`;fragment.append(map);
+    const map=document.createElement('section');map.className='personal-map-card';map.innerHTML=`<div class="map-card-art" aria-hidden="true">${sprout}</div><div><h2>나만의 마인드맵</h2><button class="btn primary" data-action="personal-map">마인드맵 펼치기</button></div>`;fragment.append(map);
     if(links){links.querySelector('[data-action="personal-map"]')?.remove();links.classList.add('personal-account-links');fragment.append(links);}
     heading?.insertAdjacentHTML('afterend',`<nav class="personal-nav" aria-label="내 공간 바로가기"><button data-space-section="personal-saved">${icon('book')}담은 책</button><button data-space-section="personal-bookmarks">${icon('bookmark')}책갈피</button><button data-action="personal-map">${icon('spark')}마인드맵</button></nav>`);
     return template.innerHTML;

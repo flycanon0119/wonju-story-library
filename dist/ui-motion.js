@@ -13,7 +13,9 @@ export function installUIMotion(){
  readBook=id=>{bookOpening=true;try{const result=previousRead(id);markers();return result}finally{bookOpening=false}};
  const previousOpen=openModal;
  openModal=(...args)=>{
+  if (typeof finishShelfLoan==='function') finishShelfLoan(false);
   const result=previousOpen(...args),dialog=document.querySelector('#dialog');
+  if(bookOpening && typeof startShelfLoan==='function' && startShelfLoan(dialog)) return result;
   animate(dialog,bookOpening?[
    {opacity:0,transform:'perspective(1000px) translateY(18px) rotateY(-4deg) scale(.97)'},
    {opacity:1,transform:'perspective(1000px) translateY(0) rotateY(0deg) scale(1)'}

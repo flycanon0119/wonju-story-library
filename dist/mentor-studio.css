@@ -12,3 +12,14 @@
 .mentor-submission-success{text-align:center;padding:32px 24px}.mentor-submission-success h3{font-family:var(--sans);font-size:23px;line-height:1.5;margin:24px 0 16px}.mentor-submission-success p{font-size:16px;line-height:1.8;color:#52665d;margin:16px 0}.mentor-submission-success p strong{color:#214f43}.mentor-submission-success .btn{margin-top:12px;min-height:48px;width:100%}.mentor-review-note p{margin:8px 0 0}
 
 .request-alert{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;background:#214f43;color:white;padding:16px 18px;border-radius:14px;margin:0 0 18px;text-decoration:none;font-size:16px}.request-alert span{font-size:13px;color:#e2efdc}.has-request{position:relative}.request-count{position:absolute;right:5px;top:2px;min-width:19px;height:19px;line-height:19px;text-align:center;border-radius:12px;background:#a4482c;color:white;font-size:12px}.simple-reader-panel .mentor-time-panel{padding:18px;margin:16px 0;background:#f6f8f1}.simple-reader-panel .mentor-time-panel h3{font-size:18px}.simple-reader-panel .mentor-time-panel p{font-size:15px;line-height:1.6;margin:6px 0}.simple-reader-panel .mentor-time-panel small{font-size:13px;color:#536859}.mentor-slot-managed{flex-wrap:wrap}.mentor-slot-managed strong{flex:1 1 100%}.reader-tools[hidden]{display:none!important}.mentor-time-panel .mentor-slot-choice{flex-wrap:wrap;gap:5px}.mentor-time-panel .mentor-slot-choice strong{font-size:15px}.mentor-time-panel .mentor-slot-choice span{font-size:14px;color:#245c4a}
+
+#main .mentoring-heading{margin:0 0 18px}
+#main .availability-control{display:flex;width:100%;gap:14px;align-items:center;text-align:left;font-family:var(--sans);background:#fff0df;color:#874118;border:1px solid #edc49d;border-radius:16px;padding:18px;cursor:pointer}
+.availability-control span{display:grid;gap:5px;flex:1;word-break:keep-all}
+.availability-control strong{font-size:18px;line-height:1.4}
+.availability-control small{font-size:14px;line-height:1.5;color:#805338}
+#main .availability-control:hover{border-color:#bf743e;background:#ffead3}
+#main .reservation-heading{font:700 21px/1.4 var(--sans);color:var(--ink);margin:26px 0 14px;padding:0}
+#main .availability-control + .reservation-heading{border-top:1px solid var(--line);padding-top:24px}
+#reservation-notice .request-alert{margin-bottom:12px;padding:14px 16px}
+@media(max-width:360px){#main .availability-control{gap:8px;padding:14px}.availability-control small{font-size:13px}}

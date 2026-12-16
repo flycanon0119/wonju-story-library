@@ -1,0 +1,111 @@
+/* Warm stock, oak edging and cloth bindings echo the shelf without covering the text. */
+:root{
+ --paper:#f8f0df;--white:#fffaf0;--ink:#263c33;--green:#214e42;
+ --muted:#706557;--text-secondary:#6b6051;--line:#ded0b8;--sage:#f1e3ca;
+ --stock:url("./paper-stock.webp");--weave:url("./book-fabric.webp");
+ --binding:linear-gradient(#214d4270,#133d3366),var(--weave);
+}
+body{
+ background-color:#fcfaf5;
+ background-image:linear-gradient(110deg,#ffffffc7,#fffefcab 52%,#fdfbf8b5),var(--stock);
+ background-size:100% 100%,256px 256px;
+}
+body .topbar,body .sidebar,body .bottom-nav,body.mobile-app .topbar,body.mobile-app .bottom-nav{
+ background-color:#fcfaf6;
+ background-image:linear-gradient(#fffefed4,#fffdf9b8),var(--stock);
+ background-size:100% 100%,256px 256px;
+ border-color:#dfd8c9;
+}
+body .topbar{box-shadow:inset 0 -1px #fff9,0 2px 8px #6c441209}
+body .bottom-nav{box-shadow:0 -3px 12px #58320b0a,inset 0 1px #fff9}
+body .brand-mark,body .sidebar .nav-link.active,body .btn.all-shelves,body .btn.primary{
+ background-color:var(--green);background-image:var(--binding);background-size:100% 100%,132px 280px;
+ border-color:#1b463a;color:#fffaf0;box-shadow:inset 0 1px #ffffff2e,0 2px 3px #5e43141a
+}
+body .brand small,body .sidebar .caption{color:#745739}
+body .nav-link{color:#695e4d}
+body .version-switch>span,
+body .btn.filter-launch,body .btn.soft{
+ background-color:#efd8b2;
+ background-image:linear-gradient(#f3d7ac99,#eecda17d),var(--stock);
+ background-size:100% 100%,256px 256px;
+ color:#264538;border-color:#d4b78b;
+ box-shadow:inset 0 1px #fffc,0 1px 2px #7e501414;
+}
+body .version-switch,body.mobile-app .version-switch a,body .version-switch a,body .demo-badge{border-color:#d7c5a9;color:#705738}
+
+body.mobile-app .top-actions .member-access{padding-inline:0;margin-inline-end:5px}
+body .topbar .icon-btn,body .topbar .member-access>.icon{
+ background:#f3f1e9;color:#244a3d;border:1px solid #d8d8c9
+}
+body .bottom-nav a,body.mobile-app .bottom-nav a{
+ color:#334c41;justify-content:center;min-width:0;flex:1;gap:4px;
+ padding:4px 1px;border-radius:11px;
+}
+body .bottom-nav a>span,body.mobile-app .bottom-nav a>span{
+ color:inherit;font-size:clamp(12px,3.4vw,14px);font-weight:400;
+ line-height:1.35;letter-spacing:-.035em;white-space:nowrap
+}
+body .bottom-nav a svg.icon{width:25px;height:25px;stroke-width:1.95;flex-shrink:0}
+body .bottom-nav a.active,body.mobile-app .bottom-nav a.active{
+ color:#fffdf7;background-color:var(--green);background-image:var(--binding);
+ background-size:100% 100%,132px 280px;box-shadow:inset 0 1px #fff3,0 2px 4px #1b3e301c
+}
+body .bottom-nav a.active:before{display:none}
+@media(max-width:340px){
+ body.mobile-app .bottom-nav{padding-inline:5px}
+ body.mobile-app .bottom-nav a>span{letter-spacing:-.055em}
+}
+body .simple-search .search{
+ background-color:#fffbf2;border-color:#d3bb98;
+ box-shadow:inset 0 2px 3px #7346160a,0 1px 0 #fff9;
+}
+body .simple-search .search input::placeholder{color:#776955}
+body .simple-search .search:focus-within{border-color:#467061}
+body .library-welcome p,body .breadcrumb{color:var(--text-secondary)}
+body .curated-section .text-link{color:#76502a}
+body .btn.all-shelves:hover,body .btn.filter-launch:hover{filter:brightness(1.04)}
+body .shelf-bookmark:not(.saved){background-color:#fff8e8;border-color:#c8ad83;color:#26493d}
+body .library-bookcase:not(.binding-flight){box-shadow:0 7px 12px #78420f21,inset 0 2px 2px #fff8,inset 0 -3px 3px #54280155}
+
+
+/* Keep chat in reach on every reader tab. Owner editing controls stay separate. */
+.library-reader .reader-actions:has(.reader-chat){
+ display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:8px;bottom:0;
+ padding-bottom:calc(12px + env(safe-area-inset-bottom));
+}
+.library-reader .reader-actions:has(.reader-chat) .btn{
+ min-width:0;min-height:52px;padding:9px 4px;gap:6px;line-height:1.35;margin:0;
+}
+.library-reader .reader-actions .reader-chat{
+ color:#184b3d;background:#e6efe7;border:1px solid #8cae9c;font-weight:700;
+}
+.library-reader .reader-chat:not(:disabled):hover{background:#d4e6da}
+@media(max-width:540px){
+ .library-reader .reader-actions:has(.reader-chat){gap:6px}
+ .library-reader .reader-actions:has(.reader-chat) .btn{
+   flex-direction:column;gap:3px;padding:7px 2px;min-height:58px;
+   font-size:clamp(12px,3.5vw,14px);letter-spacing:-.03em;
+ }
+ .library-reader .reader-actions:has(.reader-chat) .btn.primary{font-size:clamp(13px,3.8vw,15px)}
+}
+
+/* Shared interface scale, independent of the book covers and reader titles. */
+#main{--page-title:clamp(23px,2.3vw,28px);--section-title:clamp(19px,1.8vw,21px)}
+#main h1,#main .library-welcome h1,#main .discovery-welcome h1{font-size:var(--page-title);line-height:1.45;text-wrap:balance}
+#main h2:not(.membership-card *,.spine *,.mentor-preview-pages *,.book-preview *){font-size:var(--section-title);line-height:1.45}
+#main .panel h2,#main .empty h3,#main .panel h3:not(.book-cover *, .book-spine *, .featured-cover *, .mentor-preview-pages *){font-size:17px}
+#main :is(.panel>p,.empty p,.no-results,.curated-section>p,.page-heading p,.library-welcome p,.panel p a){font-size:15px;line-height:1.7}
+#main :is(.field>span,.text-link,.private-note,.result-meta,.discovery-filter-row label,.membership-card-wrap figcaption){font-size:14px;line-height:1.55}
+#main :is(.btn,.segmented button,.simple-tabs button):not(.icon-btn){font-size:14px}
+#main :is(.simple-search-row,.community-heading,.discovery-filter-row) .btn,#main .segmented button{font-size:14px}
+#main .panel .private-note{font-size:14px}
+#dialog :is(.chapter,.mentor-profile-panel) h3,.mentor-preview-pages .chapter h3{font-size:19px}
+#dialog :is(.chapter,.life-book) p,.mentor-preview-pages :is(.chapter,.life-book) p{font-size:16px;line-height:1.85}
+body .bottom-nav a>span,body.mobile-app .bottom-nav a>span{
+ font-weight:350;-webkit-text-stroke:.12px #fcfaf6;text-shadow:none;
+}
+body .bottom-nav a.active>span{-webkit-text-stroke-color:var(--green)}
+@media(max-width:360px){
+ #main :is(.segmented button,.community-heading .btn,.simple-tabs button){font-size:13px}
+}

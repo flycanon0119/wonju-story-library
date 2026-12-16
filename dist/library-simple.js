@@ -16,11 +16,11 @@ export function installSimpleLibrary(){
  const oldLibrary=library;
  library=()=>{discovery.scope='books';return oldLibrary()};mobileLibrary=library;
  const oldCurated=curatedShelf;
- curatedShelf=()=>{const t=document.createElement('template');t.innerHTML=oldCurated();t.content.querySelector('.concern-picks')?.remove();t.content.querySelector('.eyebrow')?.remove();return t.innerHTML};
+ curatedShelf=()=>{const t=document.createElement('template');t.innerHTML=oldCurated();t.content.querySelector('.concern-picks')?.remove();return t.innerHTML};
  function filters(){
   const all=allBooks().filter(b=>!state.blocked.includes(b.id));
   const opts=key=>[...new Set(all.map(b=>mentorInfo(b)[key]).filter(Boolean))];
-  openModal('어떤 책을 찾고 있나요?',`<form id="simple-filters" class="modal-body simple-filter-form"><p>원하는 조건만 골라주세요.</p><label class="field"><span>분야</span><select name="group"><option value="all">모든 분야</option>${[...shelfGroups,openShelfGroup].map(g=>`<option value="${g.id}" ${g.id===discovery.group?'selected':''}>${g.number?g.number+' ':''}${esc(g.name)}</option>`).join('')}</select></label><label class="field"><span>고민</span><select name="concern">${['전체',...concernOptions].map(v=>`<option ${v===discovery.concern?'selected':''}>${esc(v)}</option>`).join('')}</select></label><details class="simple-school" ${discovery.school!=='전체'||discovery.department!=='전체'?'open':''}><summary>학교·학과로 더 좁히기</summary>${[['school','학교'],['department','학과']].map(([k,n])=>`<label class="field"><span>${n}</span><select name="${k}">${['전체',...opts(k)].map(v=>`<option ${v===discovery[k]?'selected':''}>${esc(v)}</option>`).join('')}</select></label>`).join('')}</details><details class="simple-classification"><summary>분류번호 안내 · 000–500</summary>${shelfGroups.map(g=>`<p><strong>${g.number} ${esc(g.name)}</strong><br>${esc(g.hint)}</p>`).join('')}</details><div class="actions"><button type="button" class="btn" data-simple="reset-filter-form">선택 초기화</button><button class="btn primary" type="submit">이 조건으로 보기</button></div></form>`);
+  openModal('어떤 책을 찾고 있나요?',`<form id="simple-filters" class="modal-body simple-filter-form"><label class="field"><span>분야</span><select name="group"><option value="all">모든 분야</option>${[...shelfGroups,openShelfGroup].map(g=>`<option value="${g.id}" ${g.id===discovery.group?'selected':''}>${g.number?g.number+' ':''}${esc(g.name)}</option>`).join('')}</select></label><label class="field"><span>고민</span><select name="concern">${['전체',...concernOptions].map(v=>`<option ${v===discovery.concern?'selected':''}>${esc(v)}</option>`).join('')}</select></label><details class="simple-school" ${discovery.school!=='전체'||discovery.department!=='전체'?'open':''}><summary>학교·학과로 더 좁히기</summary>${[['school','학교'],['department','학과']].map(([k,n])=>`<label class="field"><span>${n}</span><select name="${k}">${['전체',...opts(k)].map(v=>`<option ${v===discovery[k]?'selected':''}>${esc(v)}</option>`).join('')}</select></label>`).join('')}</details><details class="simple-classification"><summary>분류번호 안내 · 000–500</summary>${shelfGroups.map(g=>`<p><strong>${g.number} ${esc(g.name)}</strong><br>${esc(g.hint)}</p>`).join('')}</details><div class="actions"><button type="button" class="btn" data-simple="reset-filter-form">선택 초기화</button><button class="btn primary" type="submit">이 조건으로 보기</button></div></form>`);
  }
  const oldRead=readBook;
  readBook=id=>{
@@ -34,6 +34,14 @@ export function installSimpleLibrary(){
   const panels={};groups.forEach(([key])=>{const s=document.createElement('section');s.dataset.readerPanel=key;s.hidden=key!=='story';s.className='simple-reader-panel';panels[key]=s;nav.after(s)});
   const put=(selector,key)=>body.querySelectorAll(selector).forEach(el=>panels[key].append(el));
   const book=getBook(id);
+  const heading=dialog.querySelector('.modal-head');
+  if(book && heading){
+   const hue=Number(book.color);
+   heading.classList.add('reader-binding','cover-'+(Number.isInteger(hue)&&hue>=0&&hue<=5?hue:0),bookBinding(id));
+   const ink=getComputedStyle(heading);
+   body.style.setProperty('--reader-cloth',ink.backgroundColor);
+   body.style.setProperty('--reader-ink',ink.color);
+  }
   if(book?.ownerUid){
    const p=mentorInfo(book);
    body.querySelectorAll('.life-book,.chapter').forEach(el=>el.remove());

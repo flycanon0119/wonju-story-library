@@ -12,6 +12,11 @@ for (const entry of await readdir('dist', { withFileTypes: true })) {
   if (!entry.isFile() || entry.name.endsWith('.example.js')) continue;
   const type = types.get(entry.name.split('.').at(-1));
   if (!type) continue;
+  if (entry.name.endsWith('.webp')) {
+    const data = (await readFile(join('dist',entry.name))).toString('base64');
+    entries.push(JSON.stringify('/'+entry.name)+': { type: "image/webp", body: () => Uint8Array.from(atob('+JSON.stringify(data)+'), byte => byte.charCodeAt(0)) }');
+    continue;
+  }
   const contents = await readFile(join('dist', entry.name), 'utf8');
   entries.push(JSON.stringify('/' + entry.name) + ': { type: ' + JSON.stringify(type) + ', body: ' + JSON.stringify(contents) + ' }');
 }

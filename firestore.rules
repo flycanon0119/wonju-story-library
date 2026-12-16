@@ -102,6 +102,24 @@ service cloud.firestore {
    allow list: if verified() && request.auth.uid in resource.data.participants;
    allow create: if verified() && request.resource.data.keys().hasOnly(['participants','mentorUid','menteeUid','created','createdAt']) && request.resource.data.participants == [request.auth.uid,request.resource.data.mentorUid] && request.resource.data.menteeUid == request.auth.uid && request.resource.data.mentorUid != request.auth.uid && approved(request.resource.data.mentorUid) && request.resource.data.createdAt == request.time;
   }
+  match /threads/{thread}/receipts/{reader} {
+   function member() {
+    let people = get(/databases/$(database)/documents/threads/$(thread)).data.participants;
+    return verified() && request.auth.uid in people && reader in people;
+   }
+   function received(data) {
+    let msg = get(/databases/$(database)/documents/threads/$(thread)/messages/$(data.messageId)).data;
+    return msg.uid != reader && data.through == msg.createdAt;
+   }
+   allow get: if member();
+   function validReceipt() {return owner(reader) && member()
+     && request.resource.data.keys().hasOnly(['messageId','through'])
+     && request.resource.data.messageId.matches('^[A-Za-z0-9_-]{1,100}$')
+     && received(request.resource.data);
+   }
+   allow create: if validReceipt();
+   allow update: if validReceipt() && request.resource.data.through >= resource.data.through;
+  }
   match /threads/{thread}/messages/{message} {
    allow read: if verified() && request.auth.uid in get(/databases/$(database)/documents/threads/$(thread)).data.participants;
    allow create: if verified() && request.auth.uid in get(/databases/$(database)/documents/threads/$(thread)).data.participants && request.resource.data.keys().hasOnly(['uid','body','created','createdAt']) && owner(request.resource.data.uid) && clean(request.resource.data.body,1500) && request.resource.data.createdAt == request.time;
