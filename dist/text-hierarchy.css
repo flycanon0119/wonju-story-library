@@ -1,0 +1,23 @@
+/* Supporting copy is quieter; content, controls and safety feedback keep their contrast. */
+:root { --muted:#626e66; --text-secondary:#626e66; }
+.page-heading > p,
+.library-welcome p,
+.mentor-section-intro p,
+.mentor-writing-guide p,
+.personal-map-card p,
+.private-note,
+.pill-note,
+.breadcrumb,
+.result-meta,
+.small-label,
+.reader-portrait figcaption,
+.intro-row p,
+.mini-note p,
+.admin-mail p,
+.admin-report time,
+.report-contact-label,
+.report-person small { color:var(--text-secondary); }
+.page-heading > p strong,
+.private-note strong,
+.pill-note strong { color:var(--ink); }
+input::placeholder, textarea::placeholder { color:var(--text-secondary); opacity:1; }

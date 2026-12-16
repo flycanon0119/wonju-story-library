@@ -1,3 +1,4 @@
+import {durationLabel} from './duration-label.js';
 // Activity notes stay in the existing owner-only notes collection.
 export function joinBookmarkNotes(notes, meetings, uid, bookId) {
   if (!uid) return [];
@@ -65,7 +66,7 @@ export function installActivityBookmarks(cloud, edit, redraw) {
     const list = completed(bookId).filter(m=>!cloud.notes.some(n=>n.id===m.id));
     if (list.length===1) { edit(list[0].id); return; }
     if (!list.length) { toast('완료한 내 멘토링에서 책갈피를 남길 수 있어요.'); return; }
-    openModal('어떤 멘토링에 책갈피를 꽂을까요?',`<div class="modal-body activity-meeting-choices">${list.map(m=>`<button class="btn" data-action="cloud-review" data-id="${esc(m.id)}">${esc(getBook(m.bookId||m.mentorUid)?.name||'멘토')}님 · ${esc(m.slotLabel||m.meetingDate)}</button>`).join('')}</div>`);
+    openModal('어떤 멘토링에 책갈피를 꽂을까요?',`<div class="modal-body activity-meeting-choices">${list.map(m=>`<button class="btn" data-action="cloud-review" data-id="${esc(m.id)}">${esc(getBook(m.bookId||m.mentorUid)?.name||'멘토')}님 · ${esc(durationLabel(m.slotLabel||m.meetingDate))}</button>`).join('')}</div>`);
   }
   const originalShelf = shelf;
   shelf = () => {

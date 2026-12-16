@@ -7,9 +7,13 @@
 .personal-map p { margin: 0; }
 .map-toolbar { display: flex; gap: 7px; justify-content: flex-end; margin-block-end: 8px; }
 .map-toolbar .btn { min-width: 44px; min-height: 44px; padding: 6px 12px; }
+.map-toolbar .btn[hidden] { display: none; }
 .map-toolbar .btn[aria-pressed="true"] { background: var(--sage, #e9eedf); }
 .map-paper {
   overflow: auto;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
   max-height: 48dvh;
   min-height: 190px;
   border: 1px solid #d4d5b9;
@@ -20,6 +24,7 @@
   background-image: linear-gradient(#9baa952d 1px, transparent 1px), linear-gradient(90deg, #9baa952d 1px, transparent 1px);
   background-size: 22px 22px;
 }
+.map-paper.map-panning { cursor: grabbing; }
 .map-fit { position: relative; overflow: hidden; margin: 0 auto; }
 .map-graph {
   position: absolute;
@@ -98,6 +103,22 @@
 .map-move { font-size: 13px; }
 .map-move summary { cursor: pointer; padding: 8px 0; }
 .map-feedback:empty { display: none; }
+.map-memos { margin-top: 14px; display: grid; gap: 8px; }
+.map-memo-tray { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; }
+.map-memo { background: #fff1b9; border: 1px solid #e2d398; border-radius: 3px 3px 12px 3px; box-shadow: 2px 3px 0 #746b3420; overflow: hidden; }
+.map-memo:nth-child(2) { background: #e7eedb; border-color: #cbd8bc; }
+.map-memo:nth-child(3) { background: #f7e4d9; border-color: #e4cabc; }
+.map-memo-handle { display:block; width:100%; min-height:44px; border:0; background:#ffffff40; color:#496050; font:inherit; font-size:12px; cursor:grab; touch-action:none; user-select:none; }
+.map-memo-handle.is-dragging { cursor:grabbing; opacity:.5; }
+.map-memo textarea { display:block; width:100%; min-height:92px; resize:vertical; box-sizing:border-box; border:0; padding:8px; background:transparent; color:#28503c; font:24px/1.1 'Nanum Pen Script',cursive; }
+.map-memo textarea::placeholder { color:#697568; }
+.map-memo textarea:focus { outline:2px solid #64816b; outline-offset:-2px; }
+.map-memo-ready { outline:2px dashed #64816b; outline-offset:2px; }
+.map-paper.map-drop-target { background-color:#edf2da; }
+.map-memo-ghost { border-radius:3px 3px 10px 3px; white-space:pre-wrap; }
+.map-editor summary { cursor:pointer; padding:8px 0; color:var(--muted,#626e66); }
+.map-editor details > p,.map-editor details > label { margin-block:8px; }
+@media(max-width:600px) { .map-memo-tray { gap:6px; } .map-memo textarea { min-height:80px; font-size:22px; } }
 @media (max-width: 600px) {
   dialog:has(.personal-map) {
     position: fixed;

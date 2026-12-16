@@ -37,7 +37,7 @@ function readReservation(document, uid) {
   const identity = id => id === mentor ? 'mentor' : group ? 'mentee-' + id : 'mentee';
   if (!participants.includes(uid)) return null;
   const startsAt = Number(fields.slotId?.stringValue);
-  const minutes = Number(fields.slotLabel?.stringValue?.match(/ · (20|30|45|60)분$/)?.[1]);
+  const minutes = Number(fields.slotLabel?.stringValue?.match(/ · (20|30|40|45|60)분$/)?.[1]);
   return { role: identity(uid), identities: participants.map(identity), status: fields.status?.stringValue,
     startsAt, endsAt: startsAt + minutes * 60000 };
 }
@@ -107,6 +107,11 @@ export async function handleVideoRequest(request, config, upstream = (...args) =
     }
     if (!reservation) return reply(403, { error: denied });
 
+    if(!stopping){
+      const photoUrl=new URL(reservationUrl);photoUrl.pathname=photoUrl.pathname.replace(/\/meetings\/[^/]+$/, '/mentorPhotos/'+document.fields.mentorUid.stringValue);
+      const photo=await upstreamJson(await upstream(photoUrl,{headers:{Authorization:'Bearer '+credential},redirect:'manual',signal:controller.signal}));
+      if(!photo?.fields?.dataUrl?.stringValue?.startsWith('data:image/jpeg;base64,'))return reply(403,{error:'멘토가 본인 사진을 등록한 후 화상 멘토링에 입장할 수 있어요.'});
+    }
     stage = 'livekit';
     if (stopping && !['cancelled', 'completed'].includes(reservation.status) && !(Number.isSafeInteger(reservation.endsAt) && now() >= reservation.endsAt)) return reply(403, { error: denied });
     if (!stopping && reservation.status !== 'confirmed') return reply(403, { error: denied });

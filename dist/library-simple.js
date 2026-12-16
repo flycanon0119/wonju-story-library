@@ -1,10 +1,13 @@
+import {storyMarkup,mentorFactsMarkup} from './book-content.js';
 // Progressive disclosure: retain existing actions and account permissions.
+import { installSearchNavigation } from './search-navigation.js';
 export function installSimpleLibrary(){
  let spaceTab='books';
  const originalTools=searchTools;
  const filterKeys=['group','concern','school','department'];
  const defaults={group:'all',concern:'전체',school:'전체',department:'전체'};
  const selections=()=>filterKeys.filter(k=>discovery[k]!==defaults[k]);
+ installSearchNavigation(()=>{spaceTab='books';});
  searchTools=()=>{
   if(page!=='library')return originalTools();
   const selected=selections();
@@ -30,7 +33,14 @@ export function installSimpleLibrary(){
   nav.innerHTML=groups.map(([key,label],i)=>`<button type="button" data-reader-tab="${key}" aria-pressed="${!i}">${label}</button>`).join('');intro.after(nav);nav.before(safety);
   const panels={};groups.forEach(([key])=>{const s=document.createElement('section');s.dataset.readerPanel=key;s.hidden=key!=='story';s.className='simple-reader-panel';panels[key]=s;nav.after(s)});
   const put=(selector,key)=>body.querySelectorAll(selector).forEach(el=>panels[key].append(el));
-  put('.life-book,.chapter','story');
+  const book=getBook(id);
+  if(book?.ownerUid){
+   const p=mentorInfo(book);
+   body.querySelectorAll('.life-book,.chapter').forEach(el=>el.remove());
+   panels.story.innerHTML=storyMarkup(p,esc);
+   const profilePanel=body.querySelector('.mentor-profile-panel');
+   if(profilePanel)profilePanel.innerHTML='<h3>'+esc(book.name)+'</h3>'+mentorFactsMarkup(p,esc);
+  }else put('.life-book,.chapter','story');
   put('.reader-profile-details,.reader-reviews,.book-questions','person');
   const profile=panels.person.querySelector('details');if(profile){const panel=profile.querySelector('.mentor-profile-panel');if(panel)profile.replaceWith(panel);}
   put('.availability-panel,.rental-panel,.book-boundary','meeting');

@@ -1,3 +1,4 @@
+import {durationLabel} from './duration-label.js';
 export function createVideoMeeting({ openModal, closeModal, getUser, report, escape }) {
   const dialog = document.getElementById('dialog');
   let current;
@@ -67,7 +68,7 @@ export function createVideoMeeting({ openModal, closeModal, getUser, report, esc
     if (!user?.emailVerified || meeting?.status !== 'confirmed' || !meeting.participants?.includes(user.uid)) return;
     disconnect();
     openModal('화상 멘토링', '<section class="modal-body video-meeting">' +
-      '<p class="video-time">' + escape(meeting.slotLabel) + '</p>' +
+      '<p class="video-time">' + escape(durationLabel(meeting.slotLabel)) + '</p>' +
       '<p class="video-countdown" role="timer"></p><div class="video-stage" hidden><div data-video="remote" class="video-remotes"></div>' +
       '<div class="video-tile"><span>내 화면</span><div data-video="local"></div></div></div>' +
       '<p class="video-status" role="status" aria-live="polite">예약 시작 시각부터 입장할 수 있어요. 카메라와 마이크는 입장 후 켤 수 있어요.</p>' +
@@ -180,7 +181,7 @@ export function createVideoMeeting({ openModal, closeModal, getUser, report, esc
         showConnected(true);
         status.textContent = room.remoteParticipants.size ? '화상방에 연결됐어요.' : '대화 상대의 입장을 기다리고 있어요.';
         const deadline = requestedAt + pass.validForMs;
-        const updateClock = () => { const left = Math.max(0, Math.ceil((deadline-Date.now())/1000)); panel.querySelector('.video-countdown').textContent = `남은 시간 ${Math.floor(left/60)}분 ${left%60}초 · 최대 60분`; };
+        const updateClock = () => { const left = Math.max(0, Math.ceil((deadline-Date.now())/1000)); panel.querySelector('.video-countdown').textContent = `남은 시간 ${Math.floor(left/60)}분 ${left%60}초 · ${meeting.kind === 'group' ? '소그룹' : '1:1'} 멘토링`; };
         updateClock(); session.clock = setInterval(updateClock, 1000);
         session.timer = setTimeout(() => {
           clearInterval(session.clock);

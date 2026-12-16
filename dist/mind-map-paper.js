@@ -38,6 +38,9 @@ export function layoutMindMap(nodes) {
     const bias = side === 0 ? 28 : -36;
     for (const point of placed) point.y += bias - center;
   });
+  for (const node of nodes) {
+    if (Number.isFinite(node.x) && Number.isFinite(node.y)) Object.assign(points.get(node.id), {x:node.x,y:node.y});
+  }
   const positions = [...points.values()];
   return {
     points,
@@ -59,7 +62,7 @@ export function drawMindMap(canvas, layout, nodes, animated) {
     const dx = end.x - from.x;
     const dy = end.y - from.y;
     const direction = Math.sign(dx);
-    const length = Math.hypot(dx, dy);
+    const length = Math.max(1, Math.hypot(dx, dy));
     const handwriting = variation(node.id + '/curve');
     const bow = (handwriting - .5) * 58;
     const start = from.depth ? 21 : 16;

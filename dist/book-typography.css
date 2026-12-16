@@ -1,0 +1,42 @@
+/* Automatic reading styles shared by existing books, new books and author previews. */
+:is(.simple-reader-panel,.mentor-preview-pages) :is(.chapter,.life-book){
+  font-family:var(--serif);text-align:left;letter-spacing:0;word-break:keep-all;overflow-wrap:anywhere;
+}
+:is(.simple-reader-panel,.mentor-preview-pages) .chapter{
+  margin:32px 0;padding:0;
+}
+:is(.simple-reader-panel,.mentor-preview-pages) :is(.chapter,.life-book) h3{
+  font-family:var(--serif);font-size:22px;font-weight:600;line-height:1.5;letter-spacing:-.02em;margin:0 0 16px;color:#29483d;
+}
+:is(.simple-reader-panel,.mentor-preview-pages) .life-book{
+  padding:24px;margin:32px 0;border-radius:14px;
+}
+:is(.simple-reader-panel,.mentor-preview-pages) .life-book h3{
+  font-family:var(--sans);font-size:15px;font-weight:700;line-height:1.6;margin:0 0 12px;color:#596b60;
+}
+:is(.simple-reader-panel,.mentor-preview-pages) .life-book strong{
+  display:block;font-family:var(--serif);font-size:22px;font-weight:600;line-height:1.5;letter-spacing:-.02em;margin:0 0 16px;color:#29483d;
+}
+:is(.simple-reader-panel,.mentor-preview-pages) :is(.chapter,.life-book) p{
+  font-family:var(--serif);font-size:17px;font-weight:400;line-height:1.9;letter-spacing:0;color:#354c41;margin:0;white-space:pre-line;
+}
+:is(.simple-reader-panel,.mentor-preview-pages) .mentor-basic-facts{
+  font-family:var(--sans);font-size:16px;line-height:1.75;letter-spacing:0;margin:20px 0;color:#354c41;
+}
+:is(.simple-reader-panel,.mentor-preview-pages) .mentor-basic-facts>div{
+  grid-template-columns:96px minmax(0,1fr);gap:16px;padding:16px 0;align-items:baseline;
+}
+:is(.simple-reader-panel,.mentor-preview-pages) .mentor-basic-facts dt{
+  font-family:inherit;font-size:14px;font-weight:400;line-height:1.75;color:#626e66;
+}
+:is(.simple-reader-panel,.mentor-preview-pages) .mentor-basic-facts dd{
+  font-family:inherit;font-size:16px;font-weight:400;line-height:1.75;white-space:pre-line;word-break:keep-all;overflow-wrap:anywhere;margin:0;
+}
+.simple-reader-panel .mentor-profile-panel h3{
+  font-family:var(--sans);font-size:22px;font-weight:700;line-height:1.5;margin:0 0 20px;letter-spacing:-.02em;
+}
+@media(max-width:600px){
+ :is(.simple-reader-panel,.mentor-preview-pages) :is(.chapter,.life-book){margin:28px 0}
+ :is(.simple-reader-panel,.mentor-preview-pages) .life-book{padding:20px}
+ :is(.simple-reader-panel,.mentor-preview-pages) .mentor-basic-facts>div{grid-template-columns:82px minmax(0,1fr);gap:12px}
+}

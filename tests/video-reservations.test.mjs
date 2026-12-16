@@ -26,12 +26,13 @@ function input(path = 'token', overrides = {}, uid = 'mentorA', verified = true)
   });
 }
 
-function services({ status = 'confirmed', participants = ['menteeA','mentorA'], group = false, duration = 30, upstreamForbidden = false } = {}) {
+function services({ status = 'confirmed', participants = ['menteeA','mentorA'], group = false, duration = 30, upstreamForbidden = false, photo = true } = {}) {
   const calls = [];
   const fakeFetch = async (url, init) => {
     const address = new URL(url);
     if (address.hostname === 'firestore.googleapis.com') {
       assert.match(init.headers.Authorization, /^Bearer fake\./);
+      if(address.pathname.includes('/mentorPhotos/'))return photo?Response.json({fields:{dataUrl:{stringValue:'data:image/jpeg;base64,test'}}}):new Response(null,{status:404});
       if (upstreamForbidden) return new Response(null, { status: 403 });
       const string = stringValue => ({ stringValue });
       return Response.json({ fields: {
@@ -128,3 +129,7 @@ test('expired group removes all admitted identities even when reservation remain
  assert.equal((await handleVideoRequest(input('stop'),config,service.fakeFetch,()=>start+3600000)).status,200);
  assert.deepEqual(service.calls.map(c=>c.identity),['mentor','mentee-menteeA','mentee-menteeB','mentee-menteeC','mentee-menteeD']);
 });
+
+test('new one-to-one reservation lasts exactly 40 minutes and late entry does not extend it',async()=>{const f=services({duration:40}).fakeFetch;const r=await handleVideoRequest(input(),config,f,()=>start+1000);assert.equal(r.status,200);assert.equal((await r.json()).validForMs,2399000);assert.equal((await handleVideoRequest(input(),config,f,()=>start+2400000)).status,409);});
+
+test('missing mentor photo denies both individual and group video entry',async()=>{for(const group of [false,true]){const response=await handleVideoRequest(input(),config,services({group,photo:false}).fakeFetch,now);assert.equal(response.status,403);assert.match((await response.json()).error,/사진/);}});

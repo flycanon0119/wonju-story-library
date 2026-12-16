@@ -4,3 +4,6 @@
 .library-welcome h1,.mobile-app .library-welcome h1{white-space:normal;word-break:keep-all;overflow-wrap:break-word;font-size:clamp(25px,3vw,34px);line-height:1.5;max-width:25ch;letter-spacing:-.6px;margin:10px 0 12px}
 .library-welcome p,.mobile-app .library-welcome p{max-width:42rem;font-size:15px;line-height:1.8;margin:0;word-break:keep-all;overflow-wrap:break-word}
 .library-welcome .eyebrow,.mobile-app .library-welcome .eyebrow{font-size:12px;letter-spacing:.03em;line-height:1.6}
+
+/* Section titles share a typeface; book covers and reading content retain their own styles. */
+.page h1,.mobile-app .page h1{font-family:var(--sans);font-weight:700}
