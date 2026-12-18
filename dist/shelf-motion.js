@@ -2,32 +2,8 @@
 'use strict';
 const shelfMotionStates=new WeakMap();
 let shelfGesture=null;
-const shelfSystemMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const motionKey='wonju-shelf-effects';
-let shelfOptIn=false;
-try { shelfOptIn=localStorage.getItem(motionKey)==='on'; } catch {}
-const shelfReducedMotion = () => shelfSystemMotion.matches && !shelfOptIn;
-function updateShelfPreference() {
-  const active=!shelfReducedMotion();
-  document.documentElement.classList.toggle('shelf-effects',active);
-  document.documentElement.classList.toggle('shelf-choice',shelfSystemMotion.matches);
-  document.querySelectorAll('[data-shelf-effects]').forEach(button=>{
-    button.setAttribute('aria-pressed',String(active));
-    button.textContent=active?'서가 모션 끄기':'서가 모션 켜기';
-  });
-}
-function shelfChoice() {
-  return '<button type="button" data-shelf-effects aria-pressed="'+!shelfReducedMotion()+'">'+
-    (shelfReducedMotion()?'서가 모션 켜기':'서가 모션 끄기')+'</button>';
-}
-updateShelfPreference();
-document.addEventListener('click',event=>{
-  if(!event.target.closest('[data-shelf-effects]'))return;
-  shelfOptIn=!shelfOptIn;
-  try { localStorage.setItem(motionKey,shelfOptIn?'on':'off'); } catch {}
-  updateShelfPreference();
-  if(!shelfOptIn) document.querySelectorAll('.shelf-scroll').forEach(stopShelfMotion);
-});
+const shelfReducedMotion=()=>false;
+document.documentElement.classList.add('shelf-effects');
 function shelfMotionState(shelf){let value=shelfMotionStates.get(shelf);if(!value){value={frame:0,drift:0,lean:0,suppressClickUntil:0};shelfMotionStates.set(shelf,value)}return value}
 function paintShelfMotion(shelf,drift=0,lean=0){const v=shelfMotionState(shelf);v.drift=drift;v.lean=lean;shelf.style.setProperty('--shelf-drift',drift.toFixed(2)+'px');shelf.style.setProperty('--shelf-lean',lean.toFixed(2)+'deg')}
 function naturalShelfMax(shelf){const rail=shelf.querySelector('.standing-books'),style=getComputedStyle(shelf);return Math.max(0,rail.offsetWidth+parseFloat(style.paddingLeft)+parseFloat(style.paddingRight)-shelf.clientWidth)}
@@ -247,10 +223,4 @@ function finishShelfLoan(returning) {
 }
 document.getElementById('dialog').addEventListener('close',event=>{
   if (!event.target.open) finishShelfLoan(true);
-});
-shelfSystemMotion.addEventListener('change',event=>{
-  shelfOptIn=false;
-  try {localStorage.removeItem(motionKey)}catch{}
-  updateShelfPreference();
-  if(event.matches){finishShelfLoan(false);clearShelfFlight();}
 });

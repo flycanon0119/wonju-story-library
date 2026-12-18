@@ -110,7 +110,7 @@
 }
 .book-spine.book-in-flight {opacity:0!important;transition:none!important}
 .shelved-book:has(.book-in-flight) .shelf-bookmark {visibility:hidden}
-@media(prefers-reduced-motion:no-preference){
+@media (min-width:0px){
   .shelf-scroll:not(.is-flowing) .book-spine:active{transform:translateY(-6px) scale(1.015);transition:transform 95ms ease-out}
 }
 @media(hover:none){
@@ -120,9 +120,7 @@
 
 #dialog.shelf-reader-opening{opacity:var(--shelf-reveal,1);translate:0 var(--shelf-rise,0px)}
 #dialog.shelf-reader-opening::backdrop{background:#16352be0;opacity:var(--shelf-reveal,1);backdrop-filter:none}
-[data-shelf-effects]{display:none}
-.shelf-choice .shelf-heading [data-shelf-effects]{display:inline-flex;align-items:center;min-height:32px;padding:4px 8px;border-radius:10px;color:#50351d;background:#fffaee;font-size:11px;white-space:nowrap}
-.shelf-choice .shelf-heading{flex-wrap:wrap}
+
 .shelf-effects .shelf-scroll .standing-books{transform:translate3d(var(--shelf-drift,0px),0,0)}
 .shelf-effects .shelf-scroll.is-flowing .book-spine{transform:rotate(var(--shelf-lean,0deg))}
 #dialog .modal-head.reader-binding{

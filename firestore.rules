@@ -71,7 +71,58 @@ service cloud.firestore {
    allow create: if admin();
    allow update: if admin() || (verified() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['busyFrom','busyUntil','busyMeetingId']) && (owner(uid) || (resource.data.busyMeetingId != '' && getAfter(/databases/$(database)/documents/meetings/$(resource.data.busyMeetingId)).data.menteeUid == request.auth.uid && getAfter(/databases/$(database)/documents/meetings/$(resource.data.busyMeetingId)).data.status == 'cancelled' && request.resource.data.busyFrom == '' && request.resource.data.busyUntil == '')));
   }
+  function monday(ms) {
+   return ms - ((ms - 313200000) % 604800000);
+  }
+  function seatPath(uid,sid) {
+   return /databases/$(database)/documents/books/$(uid)/mentoringSlots/$(sid);
+  }
+  function accepting(s,uid) {
+   let t=request.time.toMillis();
+   let b=book(uid).data;
+   let available=b.busyUntil=='' || b.busyUntil<s.date || b.busyFrom>s.date;
+   return t<s.startsAt && s.status=='open' && (
+     ('extraId' in s && (available || b.busyMeetingId==s.extraId)) ||
+     (available && t>=monday(s.startsAt)-604800000 && t<monday(s.startsAt)));
+  }
+  function seatChanged(m,id,delta) {
+   let path=seatPath(m.mentorUid,m.slotId);
+   let next=getAfter(path).data;
+   return next.changeId==id && next.seats==get(path).data.get('seats',0)+delta;
+  }
+  function canConfirm(m,n) {
+   let s=get(seatPath(m.mentorUid,m.slotId)).data;
+   return (s.startsAt<1797778800000 || request.time.toMillis()>=monday(s.startsAt)) &&
+     s.get('seats',n)==n;
+  }
+  function validSeat(uid,sid,before,after) {
+   let id=after.changeId;
+   let m=meetingAfter(id);
+   let adding=m.status=='requested';
+   let entry=getAfter(/databases/$(database)/documents/books/$(uid)/mentoringSlots/$(sid)/entries/$(m.menteeUid)).data;
+   return m.weekly==true && m.mentorUid==uid && m.slotId==sid &&
+    entry.meetingId==id && entry.active==adding &&
+    after.seats>=0 && after.seats<=4 &&
+    (adding ? (m.createdAt==request.time && owner(m.menteeUid) && accepting(before,uid) && after.seats==before.get('seats',0)+1) :
+     (m.status in ['cancelled','declined'] && m.updatedAt==request.time &&
+      get(/databases/$(database)/documents/meetings/$(id)).data.status in ['confirmed','requested'] && after.seats==before.seats-1));
+  }
+  match /books/{uid}/mentoringSlots/{sid}/entries/{person} {
+   function validEntry() {
+    let d=request.resource.data;
+    let m=meetingAfter(d.meetingId);
+    return d.keys().hasOnly(['active','meetingId']) && m.mentorUid==uid && m.menteeUid==person && m.slotId==sid &&
+      (d.active==true ? (owner(person) && m.createdAt==request.time && m.status=='requested') :
+      (m.updatedAt==request.time && m.status in ['cancelled','declined']));
+   }
+   allow get: if verified() && (owner(person)||owner(uid));
+   allow create: if verified() && request.resource.data.active==true && validEntry();
+   allow update: if verified() && request.resource.data.active!=resource.data.active &&
+    (request.resource.data.active==true || resource.data.meetingId==request.resource.data.meetingId) && validEntry();
+  }
   match /books/{uid}/mentoringSlots/{id} {
+   allow update: if verified() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['seats','changeId']) &&
+    validSeat(uid,id,resource.data,request.resource.data);
    allow read: if approved(uid);
    allow create: if verified() && owner(uid) && approved(uid) && photoReady(uid) &&
     request.resource.data.keys().hasOnly(['id','start','startsAt','date','duration','label','status']) &&
@@ -84,7 +135,7 @@ service cloud.firestore {
     clean(request.resource.data.label,100);
    allow update: if verified() && owner(uid) && approved(uid) &&
     request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) &&
-    resource.data.status == 'open' && request.resource.data.status == 'closed';
+    resource.data.get('seats',0)==0 && resource.data.status == 'open' && request.resource.data.status == 'closed';
   }
   match /questions/{id} {
    allow read: if resource.data.status == 'public' || admin();
@@ -129,8 +180,8 @@ service cloud.firestore {
    allow update: if verified() && admin() && resource.data.status == 'confirmed' &&
      request.resource.data.status == 'cancelled' && request.resource.data.updatedAt == request.time &&
      request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt']);
-   allow create: if verified() && request.resource.data.keys().hasOnly(['participants','menteeUid','mentorUid','bookId','slotId','slotLabel','meetingDate','topic','question','status','createdAt','flexible']) && request.resource.data.get('flexible',false) is bool && request.resource.data.participants == [request.auth.uid,request.resource.data.mentorUid] && request.resource.data.menteeUid == request.auth.uid && request.resource.data.mentorUid != request.auth.uid && request.resource.data.bookId == request.resource.data.mentorUid && approved(request.resource.data.mentorUid) && photoReady(request.resource.data.mentorUid) && request.resource.data.status == 'requested' && validMentoringSlot(request.resource.data.mentorUid,request.resource.data.slotId,request.resource.data.meetingDate,request.resource.data.slotLabel) && clean(request.resource.data.topic,100) && (request.resource.data.question == '' || clean(request.resource.data.question,500)) && request.resource.data.createdAt == request.time;
-   allow update: if resource.data.get('kind','individual') != 'group' && verified() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt']) && request.resource.data.updatedAt == request.time && ((owner(resource.data.mentorUid) && ((resource.data.status == 'requested' && request.resource.data.status == 'declined') || (resource.data.status == 'requested' && request.resource.data.status == 'confirmed' && photoReady(resource.data.mentorUid) && validMentoringSlot(resource.data.mentorUid,resource.data.slotId,resource.data.meetingDate,resource.data.slotLabel) && getAfter(/databases/$(database)/documents/books/$(resource.data.mentorUid)).data.busyMeetingId == id && (book(resource.data.mentorUid).data.busyUntil == '' || book(resource.data.mentorUid).data.busyUntil < resource.data.meetingDate || book(resource.data.mentorUid).data.busyFrom > resource.data.meetingDate)) || (resource.data.status == 'confirmed' && request.resource.data.status == 'completed'))) || (request.auth.uid in resource.data.participants && resource.data.status in ['requested','confirmed'] && request.resource.data.status == 'cancelled'));
+   allow create: if verified() && request.resource.data.keys().hasOnly(['participants','menteeUid','mentorUid','bookId','slotId','slotLabel','meetingDate','topic','question','status','createdAt','flexible','weekly']) && request.resource.data.get('weekly',false)==true && request.resource.data.flexible==true && seatChanged(request.resource.data,id,1) && request.resource.data.participants == [request.auth.uid,request.resource.data.mentorUid] && request.resource.data.menteeUid == request.auth.uid && request.resource.data.mentorUid != request.auth.uid && request.resource.data.bookId == request.resource.data.mentorUid && approved(request.resource.data.mentorUid) && photoReady(request.resource.data.mentorUid) && request.resource.data.status == 'requested' && validMentoringSlot(request.resource.data.mentorUid,request.resource.data.slotId,request.resource.data.meetingDate,request.resource.data.slotLabel) && clean(request.resource.data.topic,100) && (request.resource.data.question == '' || clean(request.resource.data.question,500)) && request.resource.data.createdAt == request.time;
+   allow update: if resource.data.get('kind','individual') != 'group' && verified() && (!resource.data.get('weekly',false) || !(request.resource.data.status in ['declined','cancelled']) || seatChanged(resource.data,id,-1)) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt']) && request.resource.data.updatedAt == request.time && ((owner(resource.data.mentorUid) && ((resource.data.status == 'requested' && request.resource.data.status == 'declined') || (resource.data.status == 'requested' && request.resource.data.status == 'confirmed' && (!resource.data.get('weekly',false) || canConfirm(resource.data,1)) && photoReady(resource.data.mentorUid) && validMentoringSlot(resource.data.mentorUid,resource.data.slotId,resource.data.meetingDate,resource.data.slotLabel) && getAfter(/databases/$(database)/documents/books/$(resource.data.mentorUid)).data.busyMeetingId == id && (book(resource.data.mentorUid).data.busyUntil == '' || book(resource.data.mentorUid).data.busyUntil < resource.data.meetingDate || book(resource.data.mentorUid).data.busyFrom > resource.data.meetingDate)) || (resource.data.status == 'confirmed' && request.resource.data.status == 'completed'))) || (request.auth.uid in resource.data.participants && resource.data.status in ['requested','confirmed'] && request.resource.data.status == 'cancelled'));
   }
   function groupSession(id) { return get(/databases/$(database)/documents/groupSessions/$(id)).data; }
   function groupAfter(id) { return getAfter(/databases/$(database)/documents/groupSessions/$(id)).data; }
@@ -200,14 +251,15 @@ service cloud.firestore {
     g.sources is list && g.sources.size()>=2 && g.sources.size()<=4 && g.participants is list &&
     g.participants.size()==g.sources.size()+1 && g.participants.toSet().size()==g.participants.size() && g.participants[0]==uid &&
     s.date==g.meetingDate && s.startsAt>request.time.toMillis() && s.status=='open' && photoReady(uid) &&
-    book(uid).data.approved==true && (book(uid).data.busyUntil=='' || book(uid).data.busyUntil<g.meetingDate || book(uid).data.busyFrom>g.meetingDate) &&
+    book(uid).data.approved==true && (book(uid).data.busyUntil=='' || book(uid).data.busyUntil<g.meetingDate || book(uid).data.busyFrom>g.meetingDate || ('extraId' in s && s.extraId==book(uid).data.busyMeetingId && s.extraId in g.sources)) && canConfirm(g,g.sources.size()) &&
     getAfter(/databases/$(database)/documents/books/$(uid)).data.busyMeetingId==gid &&
     linkedRequest(g,gid,0) && linkedRequest(g,gid,1) && (g.sources.size()<3 || linkedRequest(g,gid,2)) && (g.sources.size()<4 || linkedRequest(g,gid,3));
   }
   match /meetings/{id} {
    allow create: if verified() && 'sources' in request.resource.data && validAuto(request.resource.data,id);
    allow update: if verified() && owner(resource.data.mentorUid) && request.resource.data.updatedAt==request.time && (
-    (resource.data.status=='requested' && resource.data.get('flexible',false)==true &&
+    ((resource.data.status=='requested' || (resource.data.status=='confirmed' && resource.data.get('weekly',false) &&
+     get(seatPath(resource.data.mentorUid,resource.data.slotId)).data.extraId==id)) && resource.data.get('flexible',false)==true &&
      request.resource.data.status=='grouped' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','groupId','updatedAt']) &&
      meetingAfter(request.resource.data.groupId).createdAt==request.time && id in meetingAfter(request.resource.data.groupId).sources) ||
     ('sources' in resource.data && resource.data.status=='confirmed' && request.resource.data.status in ['completed','cancelled'] &&
