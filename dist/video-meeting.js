@@ -1,5 +1,5 @@
 import {durationLabel} from './duration-label.js';
-export function createVideoMeeting({ openModal, closeModal, getUser, report, escape }) {
+export function createVideoMeeting({ agenda, openModal, closeModal, getUser, report, escape }) {
   const dialog = document.getElementById('dialog');
   let current;
   let sdkPromise;
@@ -36,6 +36,7 @@ export function createVideoMeeting({ openModal, closeModal, getUser, report, esc
     const session = current;
     if (!session) return;
     current = undefined;
+    session.unsubscribeAgenda?.();
     clearTimeout(session.timer);
     clearInterval(session.clock);
     void session.room?.disconnect().catch(() => {});
@@ -86,6 +87,7 @@ export function createVideoMeeting({ openModal, closeModal, getUser, report, esc
     const media = new Map();
     const session = { id: meeting.id, uid: user.uid, panel, room: null, timer: null };
     current = session;
+    session.unsubscribeAgenda=agenda?.mount(meeting,panel);
 
     function showConnected(connected) {
       stage.hidden = !connected;

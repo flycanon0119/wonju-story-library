@@ -45,7 +45,7 @@ service cloud.firestore {
     allow create,update: if owner(uid) && request.resource.data.keys().hasOnly(['interests','saved','blocked','hiddenQuestions','savedQuestions','discoveryConcern','draft','onboarded']) && request.resource.data.interests is list && request.resource.data.saved is list && request.resource.data.draft is map;
     allow delete: if owner(uid);
    }
-   match /notes/{id} { allow read: if owner(uid); allow write: if owner(uid) && request.resource.data.keys().hasOnly(['rating','summary','nextGoal','publicNote','publicConsent']) && request.resource.data.rating in [1,2,3,4,5] && text(request.resource.data.summary,1200) && text(request.resource.data.nextGoal,400); }
+   match /notes/{id} { allow read: if owner(uid); allow write: if owner(uid) && request.resource.data.keys().hasOnly(['rating','summary','nextGoal','publicNote','publicConsent']) && (request.resource.data.rating in [1,2,3,4,5] || (request.resource.data.rating==0 && request.resource.data.publicConsent==false && request.resource.data.publicNote=='')) && text(request.resource.data.summary,1200) && text(request.resource.data.nextGoal,400); }
    match /mindMaps/{id} {
     allow read,delete: if verified() && owner(uid) && id == 'personal';
     allow create,update: if verified() && owner(uid) && id == 'personal' &&
@@ -266,6 +266,33 @@ service cloud.firestore {
      request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt'])));
   }
 
+  match /agendas/{id} {
+   function reservation() {
+    return get(/databases/$(database)/documents/meetings/$(id)).data;
+   }
+   function itemValid(items,i) {
+    return i>=items.size() || (items[i] is map && items[i].keys().hasOnly(['title','minutes']) &&
+     clean(items[i].title,60) && items[i].minutes is int && items[i].minutes>=1 && items[i].minutes<=60);
+   }
+   function validAgenda(d) {
+    let rows=d.items;
+    return d.keys().hasOnly(['items','current','updatedAt']) && d.updatedAt==request.time &&
+     d.current is int && rows is list && rows.size()>=2 && rows.size()<=10 && d.current>=0 && d.current<rows.size() &&
+     itemValid(rows,0) &&
+     itemValid(rows,1) &&
+     itemValid(rows,2) &&
+     itemValid(rows,3) &&
+     itemValid(rows,4) &&
+     itemValid(rows,5) &&
+     itemValid(rows,6) &&
+     itemValid(rows,7) &&
+     itemValid(rows,8) &&
+     itemValid(rows,9);
+   }
+   allow get: if verified() && request.auth.uid in reservation().participants && reservation().status in ['confirmed','completed'];
+   allow create,update: if verified() && reservation().mentorUid==request.auth.uid &&
+     request.auth.uid in reservation().participants && reservation().status=='confirmed' && validAgenda(request.resource.data);
+  }
   match /meetingRooms/{uid} { allow read: if roomParticipant(uid) || admin(); allow write: if admin(); }
   match /roomAccess/{mentor}/members/{uid} { allow read: if owner(uid)||admin(); allow write: if admin() || (owner(mentor) && request.resource.data.keys().hasOnly(['meetingId']) && getAfter(/databases/$(database)/documents/meetings/$(request.resource.data.meetingId)).data.mentorUid == mentor && getAfter(/databases/$(database)/documents/meetings/$(request.resource.data.meetingId)).data.menteeUid == uid && getAfter(/databases/$(database)/documents/meetings/$(request.resource.data.meetingId)).data.status == 'confirmed'); }
   match /reviews/{id} {

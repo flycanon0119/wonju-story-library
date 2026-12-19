@@ -1,3 +1,4 @@
+import {installAgenda,forReader} from './agenda.js?v=82';
 import {weeklyStore,canFinalize,slotTitle} from './weekly.js?v=81';
 import {installUnread} from './chat-unread.js?v=80';
 import {installChats} from './chats.js?v=80';
@@ -14,10 +15,10 @@ import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.0.0/firebase-
 import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendEmailVerification,sendPasswordResetEmail,signOut,updateProfile,reload} from 'https://www.gstatic.com/firebasejs/13.0.0/firebase-auth.js';
 import {getFirestore,doc,collection,getDoc,getDocs,setDoc,addDoc,updateDoc,onSnapshot,query as fsQuery,where,orderBy,limit,serverTimestamp,runTransaction,writeBatch,increment} from 'https://www.gstatic.com/firebasejs/13.0.0/firebase-firestore.js';
 import {firebaseConfig} from './firebase-config.js';
-import {installActivityBookmarks} from './activity-bookmarks.js';
+import {installActivityBookmarks} from './activity-bookmarks.js?v=82';
 import {renderMembershipCard} from './membership-card.js';
 import {installGroupMentoring} from './group-mentoring.js';
-import {createVideoMeeting} from './video-meeting.js';
+import {createVideoMeeting} from './video-meeting.js?v=82';
 import {containsContact,contactWarning,watchSharedText,reportLabel} from './safety.js';
 import {installMindMap} from './mind-map.js';
 import {installMentorStudio,bookFromMentor} from './mentor-studio.js';
@@ -28,7 +29,8 @@ const cloud={user:null,ready:false,error:'',books:[],questions:[],meetings:[],th
 window.libraryCloud=cloud;
 const mentorStudio=installMentorStudio({cloud,db,doc,getDoc,setDoc,runTransaction,serverTimestamp,esc,render:()=>render(),openModal,categories:categories.slice(1),concernOptions,cleanText,fieldName:c=>fieldGroup(c)?.name});
 studio=()=>mentorStudio.render();
-const videoMeeting=createVideoMeeting({openModal,closeModal,getUser:()=>cloud.user,escape:esc,report:id=>reportCloud('meeting',id)});
+const agenda=installAgenda({cloud,db,doc,getDoc,onSnapshot,runTransaction,serverTimestamp,esc,openModal,closeModal,cleanText});
+const videoMeeting=createVideoMeeting({agenda,openModal,closeModal,getUser:()=>cloud.user,escape:esc,report:id=>reportCloud('meeting',id)});
 const weekly=weeklyStore({db,doc,collection,runTransaction,serverTimestamp});
 const autoGroup=installAutoGroup({cloud,db,doc,collection,runTransaction,serverTimestamp,safe,videoMeeting});
 const groups=installGroupMentoring({db,cloud,esc,openModal,closeModal,toast,loggedIn,cleanText,rerender,videoMeeting,requirePhoto:uid=>mentorPhoto.requirePhoto(uid)});
@@ -86,7 +88,7 @@ async function handleAuthState(user){
  clearTimeout(privateSaveTimer);cloud.unsub.forEach(fn=>fn());cloud.unsub=[];cloud.ready=false;cloud.user=user;cloud.admin=false;cloud.profile=null;cloud.application=null;cloud.meetings=[];cloud.threads=[];
  unread.start(user?.emailVerified?user.uid:null);
  cloud.notes=[];cloud.notesOwner=user?.uid||null;cloud.notesReady=!user;cloud.notesError='';
- if($('#dialog [data-private-bookmark], #dialog .chat-room'))closeModal();
+ if($('#dialog [data-private-bookmark], #dialog .chat-room, #dialog .agenda-editor'))closeModal();
  state.account=null;state.saved=[];state.blocked=[];state.hiddenQuestions=[];state.savedQuestions=[];state.draft={};state.meetings=[];state.reviews=[];state.consultations=[];state.conversations=[];
  if(page==='shelf')render();
  if(user){try{
@@ -181,7 +183,7 @@ ${cloud.user?'<h2 class="reservation-heading">신청·예약 내역</h2><div id=
  if(rows[0].id!==m.id)return '';
  return `<article class="panel"><span class="status">받은 신청 · 소그룹</span><h3>멘티 ${rows.length}명 · 소그룹 멘토링</h3><p>${esc(durationLabel(groupLabel(m)))}</p>${rows.map((r,i)=>`<section class="mentor-review-note"><strong>신청 ${i+1} · ${esc(r.topic)}</strong><p>${esc(r.question||'작성한 질문이 없어요.')}</p>${r.status==='confirmed'?'<strong>기존 확정</strong>':'<button class="btn" data-action="cloud-meeting-status" data-id="'+esc(r.id)+'" data-value="declined">이 신청 거절</button>'}</section>`).join('')}<button class="btn primary" data-action="cloud-meeting-status" data-id="${esc(m.id)}" data-bundle="${esc(rows.map(r=>r.id).join(','))}" data-value="confirmed" ${canFinalize(m)?'':'disabled'}>${canFinalize(m)?(rows.some(r=>r.status==='confirmed')?'모집 마감 · ':'')+rows.length+'명 함께 수락':'모집 중 · 월요일부터 수락'}</button></article>`;
  }
- return `<article class="panel"><span class="status">${esc(statusText[m.status]||m.status)}</span><h3>${m.mentorUid===cloud.user.uid?(incoming(m)?'받은 신청 · ':''):esc(liveBook(m.mentorUid)?.name||'멘토')+'님과 '}${esc(m.topic)}</h3><p>${esc(durationLabel(m.slotLabel))}</p><p>${esc(m.sources?'확정된 멘토와 멘티만 입장할 수 있어요.':m.question||'인생책 이야기로 시작해요.')}</p><div class="actions">${m.status==='requested'&&m.mentorUid===cloud.user.uid?`<button class="btn primary" data-action="cloud-meeting-status" data-id="${m.id}" data-value="confirmed" ${canFinalize(m)?'':'disabled'}>${canFinalize(m)?autoGroup.acceptLabel(m):'모집 중 · 월요일부터 수락'}</button><button class="btn" data-action="cloud-meeting-status" data-id="${m.id}" data-value="declined">거절</button>`:''}${m.kind!=='group'&&['requested','confirmed'].includes(m.status)?`<button class="btn" data-action="cloud-meeting-status" data-id="${m.id}" data-value="cancelled">멘토링 취소</button>`:''}${m.status==='confirmed'?`<button class="btn primary" data-action="meeting-join" data-id="${m.id}">화상방 열기</button>${m.kind!=='group'&&m.mentorUid===cloud.user.uid?`<button class="btn" data-action="cloud-meeting-status" data-id="${m.id}" data-value="completed">멘토링 완료</button>`:''}`:''}${m.kind==='group'&&m.status==='confirmed'&&m.mentorUid===cloud.user.uid?m.sources?`<button class="btn" data-auto-end="${esc(m.id)}" data-result="completed">멘토링 완료</button><button class="btn" data-auto-end="${esc(m.id)}" data-result="cancelled">예약 취소</button>`:groups.button('manage',m.id,'신청 관리')+groups.button('end',m.id,'멘토링 완료')+groups.button('cancel',m.id,'모집·멘토링 취소'):''}${m.kind==='group'?`<p>소그룹 · 현재 ${m.participants.length-1}명의 멘티</p>`:''}${m.status==='completed'&&m.menteeUid===cloud.user.uid?`<button class="btn" data-action="cloud-review" data-id="${m.id}">${cloud.notes.some(n=>n.id===m.id)?'책갈피·후기 수정':'책갈피·후기 남기기'}</button>`:''}<button class="btn" data-action="cloud-report" data-id="${m.id}" data-value="meeting">불편 신고</button></div></article>`}).join('')||'<p class="no-results">예정된 멘토링이 없어요. 승인된 멘토의 책을 만나보세요.</p>':'<button class="btn primary" data-action="account">로그인하고 내 멘토링 보기</button>'}`;
+ return `<article class="panel"><span class="status">${esc(statusText[m.status]||m.status)}</span><h3>${m.mentorUid===cloud.user.uid?(incoming(m)?'받은 신청 · ':''):esc(liveBook(m.mentorUid)?.name||'멘토')+'님과 '}${esc(m.topic)}</h3><p>${esc(durationLabel(m.slotLabel))}</p>${m.kind==='group'?'<p>멘티 '+(m.participants.length-1)+'명'+(m.status==='confirmed'?' · 예약 참여자만 입장':'')+'</p>':`<p>${esc(m.question||'인생책 이야기로 시작해요.')}</p>`}<div class="actions">${agenda.actions(m)}${m.status==='requested'&&m.mentorUid===cloud.user.uid?`<button class="btn primary" data-action="cloud-meeting-status" data-id="${m.id}" data-value="confirmed" ${canFinalize(m)?'':'disabled'}>${canFinalize(m)?autoGroup.acceptLabel(m):'모집 중 · 월요일부터 수락'}</button><button class="btn" data-action="cloud-meeting-status" data-id="${m.id}" data-value="declined">거절</button>`:''}${m.kind!=='group'&&['requested','confirmed'].includes(m.status)?`<button class="btn" data-action="cloud-meeting-status" data-id="${m.id}" data-value="cancelled">멘토링 취소</button>`:''}${m.status==='confirmed'?`<button class="btn primary" data-action="meeting-join" data-id="${m.id}">화상방 열기</button>${m.kind!=='group'&&m.mentorUid===cloud.user.uid?`<button class="btn" data-action="cloud-meeting-status" data-id="${m.id}" data-value="completed">멘토링 완료</button>`:''}`:''}${m.kind==='group'&&m.status==='confirmed'&&m.mentorUid===cloud.user.uid?m.sources?`<button class="btn" data-auto-end="${esc(m.id)}" data-result="completed">멘토링 완료</button><button class="btn" data-auto-end="${esc(m.id)}" data-result="cancelled">예약 취소</button>`:groups.button('manage',m.id,'신청 관리')+groups.button('end',m.id,'멘토링 완료')+groups.button('cancel',m.id,'모집·멘토링 취소'):''}<button class="btn" data-action="cloud-report" data-id="${m.id}" data-value="meeting">불편 신고</button></div></article>`}).join('')||'<p class="no-results">예정된 멘토링이 없어요. 승인된 멘토의 책을 만나보세요.</p>':'<button class="btn primary" data-action="account">로그인하고 내 멘토링 보기</button>'}`;
 const individualMeetings=meetings;meetings=()=>individualMeetings()+groups.section();
 
 bookRentals=id=>{const b=liveBook(id);return b?.busyUntil&&b.busyUntil>=dayISO()&&!(b.extraFor&&b.extraFor===b.busyMeetingId&&b.extraStart>Date.now())?[{rentalStart:b.busyFrom||dayISO(),rentalEnd:b.busyUntil}]:[]};
@@ -192,7 +194,7 @@ async function saveActivityBookmark(m,data){
  const uid=cloud.user.uid,batch=writeBatch(db);
  batch.set(doc(db,'users',uid,'notes',m.id),data);
  // Commit private notes and the separate review together. Notes never enter reviews.
- batch.set(doc(db,'reviews',m.id),{uid,mentorUid:m.mentorUid,author:cloud.profile.nickname,rating:data.rating,body:data.publicConsent?data.publicNote:'',public:data.publicConsent,updatedAt:serverTimestamp()});
+ if(m.kind!=='group')batch.set(doc(db,'reviews',m.id),{uid,mentorUid:m.mentorUid,author:cloud.profile.nickname,rating:data.rating,body:data.publicConsent?data.publicNote:'',public:data.publicConsent,updatedAt:serverTimestamp()});
  await batch.commit();
  if(cloud.user?.uid!==uid)return;
  cloud.notes=[...cloud.notes.filter(n=>n.id!==m.id),{...data,id:m.id}];
@@ -206,26 +208,27 @@ async function reviewCloud(id){
  await safe(async()=>{
   const meeting=(await getDoc(doc(db,'meetings',id))).data();
   if(cloud.user?.uid!==uid)return;
-  if(!meeting||meeting.status!=='completed'||meeting.menteeUid!==uid)throw Error('완료한 내 멘토링에만 책갈피를 남길 수 있어요.');
+  if(!forReader(meeting,uid))throw Error('완료한 내 멘토링에만 책갈피를 남길 수 있어요.');
   const snap=await getDoc(doc(db,'users',uid,'notes',id));
   if(cloud.user?.uid!==uid)return;
   const r=snap.data()||{},b=getBook(meeting.bookId||meeting.mentorUid);
   const title=b?b.title.replaceAll('\n',' '):'멘토링 뒤에 남기는 이야기';
   openModal('사람책에 나만의 책갈피 꽂기',`<form id="cloud-review-form" data-id="${esc(id)}" class="modal-body" data-private-bookmark>
-   <section class="activity-editor-paper"><span class="activity-ribbon" aria-hidden="true">${icon('bookmark')}</span>
+   <div data-ag-recap></div><section class="activity-editor-paper"><span class="activity-ribbon" aria-hidden="true">${icon('bookmark')}</span>
     <div class="activity-paper-meta">${esc(b?b.name+'님의 사람책':'나의 멘토링')} · 나만 보는 기록</div><h3>${esc(title)}</h3>
     <p class="activity-privacy-note">오늘의 힌트와 다음 활동을 이 책에 꽂아두세요.</p>
     <label class="field"><span>오늘 얻은 힌트</span><textarea name="summary" required maxlength="1200" placeholder="새롭게 알게 된 점이나 기억하고 싶은 이야기를 적어주세요.">${esc(r.summary||'')}</textarea></label>
     <label class="field"><span>다음에 해보고 싶은 활동</span><textarea name="nextGoal" required maxlength="400" placeholder="작게 시작해볼 활동 하나를 적어보세요.">${esc(r.nextGoal||'')}</textarea></label>
     <p class="activity-privacy-note">이 두 기록은 본인만 볼 수 있어요. 사람책과 내 공간에서 다시 펼칠 수 있어요.</p>
    </section>
-   <section class="activity-feedback"><h3>멘토링 후기</h3>
+   ${meeting.kind==='group'?'':`<section class="activity-feedback"><h3>멘토링 후기</h3>
     <label class="field"><span>만족도</span><select name="rating" required><option value="">평가를 골라주세요</option>${[5,4,3,2,1].map(v=>`<option value="${v}" ${Number(r.rating)===v?'selected':''}>${v}점</option>`).join('')}</select></label>
     <label class="field"><span>다른 독자에게 남길 후기 · 선택</span><textarea name="publicNote" maxlength="300" placeholder="도움이 된 점이나 불편했던 점을 적어주세요.">${esc(r.publicNote||'')}</textarea></label>
     <label class="checkline"><input type="checkbox" name="publicConsent" ${r.publicConsent?'checked':''}><span>별도로 적은 이 후기와 만족도만 공개할게요. 책갈피의 힌트와 활동 기록은 공개하지 않아요.</span></label>
-   </section>
-   <p id="review-error" class="form-error" role="alert"></p><button type="submit" class="btn primary full">${snap.exists()?'책갈피·후기 수정하기':'이 책에 책갈피 꽂기'} ${icon('bookmark')}</button>
+   </section>`}
+   <p id="review-error" class="form-error" role="alert"></p><button type="submit" class="btn primary full">${snap.exists()?'책갈피 수정하기':'이 책에 책갈피 꽂기'} ${icon('bookmark')}</button>
   </form>`);
+  void agenda.recap(id);
  });
 }
 readerReviews=id=>`<section class="reader-reviews"><h3>이야기 뒤에 남긴 한 줄</h3><div id="cloud-book-reviews" data-book="${esc(id)}">공개 후기를 불러오는 중…</div></section>`;
@@ -316,9 +319,9 @@ document.addEventListener('submit',e=>{const f=e.target;if(!f.id.startsWith('clo
  if(f.id==='cloud-meeting-form'){const b=liveBook(f.dataset.mentor),slot=b&&(await mentorSchedule.list(b)).find(x=>x.id===s('slot'));if(!slot||new Date(slot.start).getTime()<=Date.now()||!mentorSchedule.stateFor(b,slot).open)throw Error('시간을 다시 선택해주세요.');if(cloud.meetings.some(m=>m.menteeUid===cloud.user.uid&&m.mentorUid===b.id&&m.slotId===slot.id&&m.status==='requested'))throw Error('이미 신청한 시간이에요.');await weekly.apply({flexible:true,participants:[cloud.user.uid,b.id],menteeUid:cloud.user.uid,mentorUid:b.id,bookId:b.id,slotId:slot.id,slotLabel:slot.label,meetingDate:slot.date,topic:cleanText(s('topic'),100),question:s('question')?cleanText(s('question'),500):'',status:'requested',createdAt:serverTimestamp()});closeModal();toast('멘토링을 신청했어요. 멘토 수락을 기다려주세요.');return}
  if(f.id==='cloud-review-form'){
   const m=cloud.meetings.find(x=>x.id===f.dataset.id);
-  if(!m||m.status!=='completed'||m.menteeUid!==cloud.user.uid)throw Error('완료한 내 멘토링에만 책갈피를 남길 수 있어요.');
+  if(!forReader(m,cloud.user.uid))throw Error('완료한 내 멘토링에만 책갈피를 남길 수 있어요.');
   const data={rating:Number(s('rating')),summary:cleanText(s('summary'),1200),nextGoal:cleanText(s('nextGoal'),400),publicNote:s('publicNote')?cleanText(s('publicNote'),300):'',publicConsent:!!d.get('publicConsent')};
-  if(![1,2,3,4,5].includes(data.rating))throw Error('만족도를 골라주세요.');
+  if(m.kind==='group'){data.rating=0;data.publicConsent=false;data.publicNote=''}else if(![1,2,3,4,5].includes(data.rating))throw Error('만족도를 골라주세요.');
   if(data.publicConsent&&!data.publicNote)throw Error('공개할 후기를 적거나 공개 동의를 해제해주세요.');
   const submit=f.querySelector('[type="submit"]');submit.disabled=true;
   try{await saveActivityBookmark(m,data)}finally{if(submit.isConnected)submit.disabled=false}
