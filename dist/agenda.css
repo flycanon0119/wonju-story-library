@@ -75,3 +75,75 @@
 #dialog .ag-row input:not([type=number]){letter-spacing:-.04em}
 #dialog .ag-row{column-gap:1px}
 @media(min-width:650px){#dialog .video-meeting .video-tile{height:clamp(135px,22vh,260px)}}
+
+.ag-finish{display:grid;gap:12px}
+.ag-finish h3{font-size:1.18rem;margin:0 0 6px}
+.ag-finish button[data-id],.ag-finish button[data-action="personal-map"]{background:#edf4ee;color:#214a3f;border:1px solid #cadcd0;padding:18px;text-align:left;border-radius:15px;display:grid;gap:5px;cursor:pointer}
+.ag-finish button[data-action="personal-map"]{background:#faf3e5;color:#604421;border-color:#eadcc4}
+.ag-finish strong{font-size:17px}
+.ag-finish span,.ag-finish p{font-size:14px;line-height:1.6;word-break:keep-all}
+.ag-finish p{margin:3px 0;color:inherit}
+#dialog .video-meeting{grid-template-columns:minmax(0,1fr);--voice:#57e6a1}
+#dialog .room-tools{display:flex;justify-content:flex-end;gap:8px}
+#dialog .room-tools button{border:1px solid #b5cbbb;background:#eef5ee;color:#174735;font-weight:650;border-radius:12px;padding:9px 15px;min-height:40px}
+#dialog .room-tools button[aria-pressed=true]{background:#214e40;color:white}
+#dialog .room-tools [data-screen][aria-pressed=true]{background:#913323;color:white}
+#dialog .video-tile{position:relative}
+#dialog .video-tile.speaking:after{content:"";position:absolute;inset:0;border:3px solid var(--voice);border-radius:inherit;pointer-events:none}
+#dialog .video-tile.speaking>span:after{content:"● 말하는 중";font-size:12px;font-weight:700;color:var(--voice);margin-left:8px;white-space:nowrap}
+#dialog .video-tile video{width:100%;height:100%;object-fit:contain}
+#dialog .video-tile>span{font-size:14px;color:white}
+.room-shares:empty{display:none}
+.room-shares{display:grid;gap:6px;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr))}
+.room-shares section{background:#112921;color:white;overflow:hidden;border-radius:12px;position:relative;min-width:0}
+.room-shares span{position:absolute;top:5px;left:6px;padding:4px 8px;border-radius:6px;background:#10271edb;font-size:12px;pointer-events:none}
+.room-shares video{display:block;width:100%;max-height:46dvh;object-fit:contain}
+#dialog .video-meeting.presenting .video-stage{grid-template-columns:repeat(auto-fit,minmax(100px,1fr))}
+#dialog .video-meeting.presenting .video-stage .video-tile{height:98px}
+#dialog .video-meeting .video-controls{position:sticky;bottom:0;background:var(--paper,#fffcf6);z-index:3;padding-block:5px}
+#dialog.room-large[open]{inset:0!important;margin:0!important;width:100%!important;max-width:none!important;height:100dvh!important;max-height:none!important;transform:none!important;animation:none!important;border-radius:0!important;overflow:auto;padding:0!important}
+#dialog.room-large>.modal-head,#dialog.room-large .video-time{display:none}
+#dialog.room-large .video-meeting{padding:12px 16px max(10px,env(safe-area-inset-bottom))!important;grid-template-columns:1fr auto;align-items:center;gap:8px!important;max-height:none;overflow:visible;min-height:100dvh;align-content:start}
+#dialog.room-large .video-meeting>*{grid-column:1/-1;min-width:0}
+#dialog.room-large .video-countdown{grid-column:1;font-size:14px}
+#dialog.room-large .room-tools{grid-column:2}
+#dialog.room-large .video-stage{grid-template-columns:repeat(var(--cols,2),minmax(0,1fr));gap:6px}
+#dialog.room-large .video-stage:has(.video-remotes>:nth-child(4)){--cols:3}
+#dialog.room-large .video-meeting:not(.presenting) .video-stage .video-tile{height:max(120px,calc((100dvh - 174px)/2))}
+#dialog.room-large .video-meeting:has(.ag-live:not([hidden])):not(.presenting) .video-stage .video-tile{height:max(115px,calc((100dvh - 288px)/2))}
+#dialog.room-large .video-meeting:not(.presenting) .video-stage:not(:has(.video-remotes>:nth-child(2))) .video-tile{height:max(165px,calc(100dvh - 286px))}
+#dialog.room-large .video-stage video{max-height:none}
+#dialog.room-large .video-status{min-height:0;font-size:13px}
+#dialog.room-large .video-controls{justify-content:center}
+#dialog.room-large .presenting .room-shares video{height:max(220px,calc(100dvh - 343px));max-height:none}
+#dialog.room-large .presenting .video-stage{grid-template-columns:repeat(auto-fit,minmax(100px,1fr))}
+#dialog.room-large .presenting .video-stage .video-tile{height:54px}
+#dialog.room-large .presenting .video-time{display:none}
+@media(max-width:680px){
+ #dialog.room-large .video-meeting{padding-inline:8px!important}
+ #dialog.room-large .video-countdown{font-size:12px}
+ #dialog.room-large .room-tools button{font-size:13px;padding:7px}
+ #dialog.room-large .video-meeting:not(.presenting) .video-stage .video-tile{height:max(115px,calc((100dvh - 359px)/2))!important}
+ #dialog.room-large .video-stage:not(:has(.video-remotes>:nth-child(2))){--cols:1}
+ #dialog.room-large .video-stage:has(.video-remotes>:nth-child(4)){--cols:2}
+ #dialog .video-tile.speaking>span:after{font-size:11px;margin-left:4px}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #dialog.room-large .ag-live,#dialog.room-large .video-status,#dialog.room-large .presenting .video-stage{display:none}
+ #dialog.room-large .video-meeting .video-stage .video-tile{height:calc((100dvh - 142px)/2)!important}
+ #dialog.room-large .video-meeting .video-stage:not(:has(.video-remotes>:nth-child(2))) .video-tile{height:calc(100dvh - 140px)!important}
+ #dialog.room-large .presenting .room-shares video{height:calc(100dvh - 140px)}
+ #dialog.room-large .video-controls button{flex:1;padding:5px;font-size:12px}
+}
+@media(max-width:680px) and (orientation:portrait){
+ #dialog.room-large .presenting .room-shares video{height:auto;aspect-ratio:16/9;max-height:41dvh}
+ #dialog.room-large .presenting .video-stage{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #dialog.room-large .presenting .video-stage .video-tile{height:clamp(60px,12dvh,118px)}
+}
+#dialog.room-large .video-meeting>.video-controls{position:sticky;bottom:0}
+#dialog .video-meeting .video-tile>video{min-width:0;max-height:100%}
+#dialog .video-meeting .video-tile>div{overflow:hidden}
+#dialog .video-meeting .video-tile>div video{max-height:100%}
+#dialog.room-large .video-meeting .video-time{display:none}
+#dialog .video-stage .video-tile.speaking>span{background:#143c31}
+#dialog .room-shares video{background:#112921}

@@ -7,8 +7,12 @@ export function agendaRows(n,budget){
  return [{title:'자기소개와 인사',minutes:5},...Array.from({length:count},(_,i)=>({title:n?'신청 질문 '+(i+1):'멘토의 경험 이야기',minutes:each})),
   {title:'자유 질문',minutes:budget-10-count*each},{title:'마무리와 소감',minutes:5}];
 }
+export function ended(m,now=Date.now()){
+ const start=Number(m?.slotId);
+ return m?.status==='completed'||(m?.status==='confirmed'&&Number.isSafeInteger(start)&&start>0&&now>=start+duration(m)*60000);
+}
 export function forReader(m,uid){
- return !!uid && m?.status==='completed' && (m.menteeUid===uid || (m.kind==='group'&&m.mentorUid!==uid&&m.participants?.includes(uid)));
+ return !!uid && ended(m) && (m.menteeUid===uid || (m.kind==='group'&&m.mentorUid!==uid&&m.participants?.includes(uid)));
 }
 export function publicRows(rows,limit,clean){
  const items=rows.map(r=>({title:clean(r.title,60),minutes:Number(r.minutes)}));
@@ -180,5 +184,29 @@ export function installAgenda({cloud,db,doc,getDoc,onSnapshot,runTransaction,ser
    if(target.isConnected&&uid===cloud.user?.uid&&a?.items?.length)target.innerHTML='<details><summary>함께 나눈 목차 보기</summary>'+outline(a.items,-1,false)+'</details>';
   }catch{/* Personal notes can be used without a shared agenda. */}
  }
- return {actions,mount,recap};
+ const seen=new Set();
+ function invite(m,live=false){
+  const uid=cloud.user?.uid;
+  if(!forReader(m,uid)||document.querySelector('#dialog')?.open)return;
+  const key='wrapup:'+uid+':'+m.id;
+  if(!live){
+   if(seen.has(key)||cloud.notes.some(n=>n.id===m.id))return;
+   try{if(localStorage.getItem(key))return}catch{}
+  }
+  seen.add(key);
+  try{localStorage.setItem(key,'1')}catch{}
+  openModal('멘토링이 끝났어요',`<section class="modal-body ag-finish">
+   <h3>오늘의 이야기를 남겨볼까요?</h3>
+   <button type="button" data-action="cloud-review" data-id="${esc(m.id)}"><strong>${cloud.notes.some(n=>n.id===m.id)?'책갈피 보기':'책갈피 남기기'} →</strong><span>배운 점과 다음에 해볼 일을 나만의 기록으로 남겨요.</span></button>
+   <button type="button" data-action="personal-map"><strong>마인드맵 열기 →</strong><span>새로 생긴 관심사를 가지로 연결해 보세요.</span></button>
+   <p>두 가지 모두 선택이에요. 나의 멘토링에서 다시 볼 수 있어요.</p>
+   <button type="button" class="btn full" data-action="close">다음에 할게요</button>
+  </section>`);
+ }
+ function recent(){
+  const now=Date.now();
+  const m=cloud.meetings.filter(x=>forReader(x,cloud.user?.uid)&&Number(x.slotId)<=now&&now-Number(x.slotId)<86400000).sort((a,b)=>Number(b.slotId)-Number(a.slotId))[0];
+  if(m)invite(m);
+ }
+ return {actions,mount,recap,invite,recent};
 }

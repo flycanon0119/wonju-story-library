@@ -1,5 +1,6 @@
+import {roomView} from './room-view.js?v=83';
 import {durationLabel} from './duration-label.js';
-export function createVideoMeeting({ agenda, openModal, closeModal, getUser, report, escape }) {
+export function createVideoMeeting({ agenda, redraw, openModal, closeModal, getUser, report, escape }) {
   const dialog = document.getElementById('dialog');
   let current;
   let sdkPromise;
@@ -36,6 +37,7 @@ export function createVideoMeeting({ agenda, openModal, closeModal, getUser, rep
     const session = current;
     if (!session) return;
     current = undefined;
+    session.view?.dispose();
     session.unsubscribeAgenda?.();
     clearTimeout(session.timer);
     clearInterval(session.clock);
@@ -46,8 +48,20 @@ export function createVideoMeeting({ agenda, openModal, closeModal, getUser, rep
     await callApi('stop', id);
   }
 
+  function finish(session,meeting) {
+    if(current!==session)return;
+    const active=dialog.open && dialog.contains(session.panel);
+    disconnect();
+    if(!active)return;
+    closeModal();
+    redraw?.();
+    if(session.joined && getUser()?.uid===session.uid)agenda?.invite(meeting,true);
+  }
+
   function refresh(user, meetings) {
     const session = current;
+    const saved=session && meetings.find(m=>m.id===session.id);
+    if(session && user?.uid===session.uid && saved?.status==='completed')return finish(session,saved);
     if (session && (user?.uid !== session.uid || !meetings.some(m => m.id === session.id && m.status === 'confirmed'))) {
       disconnect();
       if (dialog.contains(session.panel) && dialog.open) closeModal();
@@ -87,10 +101,12 @@ export function createVideoMeeting({ agenda, openModal, closeModal, getUser, rep
     const media = new Map();
     const session = { id: meeting.id, uid: user.uid, panel, room: null, timer: null };
     current = session;
+    const view=session.view=roomView(dialog,panel,session,()=>current===session);
     session.unsubscribeAgenda=agenda?.mount(meeting,panel);
 
     function showConnected(connected) {
       stage.hidden = !connected;
+      view.connected(connected);
       join.hidden = connected;
       for (const button of [camera, mic, reportButton, leave]) button.hidden = !connected;
       audio.hidden = !connected || session.room.canPlaybackAudio;
@@ -114,7 +130,8 @@ export function createVideoMeeting({ agenda, openModal, closeModal, getUser, rep
       }
       return tile;
     }
-    function attach(track, target, participant) {
+    function attach(track, target, participant, screen=false) {
+      if(current!==session)return;
       detach(track);
       const element = track.attach();
       element.autoplay = true;
@@ -122,13 +139,15 @@ export function createVideoMeeting({ agenda, openModal, closeModal, getUser, rep
         element.playsInline = true;
         element.muted = target === 'local';
       }
-      (target === 'remote' ? remoteTile(participant) : select(target)).append(element);
+      if(screen)view.add(element,participant);
+      else (target === 'remote' ? remoteTile(participant) : select(target)).append(element);
       media.set(track, element);
     }
 
     function detach(track) {
       const element = media.get(track);
       if (!element) return;
+      view.remove(element);
       track.detach(element);
       element.remove();
       media.delete(track);
@@ -143,18 +162,24 @@ export function createVideoMeeting({ agenda, openModal, closeModal, getUser, rep
       status.textContent = '예약과 화상방 연결을 확인하고 있어요…';
       let room;
       try {
-        const requestedAt = Date.now();
         const [pass, sdk] = await Promise.all([callApi('token', meeting.id, user), loadSdk()]);
         if (current !== session || !panel.isConnected || !dialog.open) return;
+        session.deadline=Date.now()+pass.validForMs;
         if (!sdk.isBrowserSupported()) throw Error('이 브라우저에서는 화상 통화를 지원하지 않아요. Safari 또는 Chrome으로 열어주세요.');
         room = new sdk.Room({ adaptiveStream: true });
+        clearTimeout(session.timer);
         session.room = room;
-        room.on(sdk.RoomEvent.TrackSubscribed, (track, publication, participant) => attach(track, 'remote', participant));
+        const isShare=pub=>pub.source===sdk.Track.Source.ScreenShare;
+        room.on(sdk.RoomEvent.ActiveSpeakersChanged,list=>{if(session.room===room)view.speakers(list)});
+        room.on(sdk.RoomEvent.TrackSubscribed, (track, publication, participant) => attach(track, 'remote', participant,isShare(publication)));
         room.on(sdk.RoomEvent.TrackUnsubscribed, detach);
         room.on(sdk.RoomEvent.LocalTrackPublished, publication => {
-          if (publication.track?.kind === 'video') attach(publication.track, 'local');
+          if (publication.track?.kind === 'video') attach(publication.track, 'local',null,isShare(publication));
         });
-        room.on(sdk.RoomEvent.LocalTrackUnpublished, publication => detach(publication.track));
+        room.on(sdk.RoomEvent.LocalTrackUnpublished, publication => {
+          if(publication.track)detach(publication.track);
+          if(isShare(publication))for(const [track,el] of media)if(el.closest('[data-own]'))detach(track);
+        });
         room.on(sdk.RoomEvent.AudioPlaybackStatusChanged, () => { audio.hidden = room.canPlaybackAudio || join.hidden === false; });
         room.on(sdk.RoomEvent.ParticipantConnected, participant => { remoteTile(participant); status.textContent = '참가자가 입장했어요.'; });
         room.on(sdk.RoomEvent.ParticipantDisconnected, participant => {
@@ -168,8 +193,9 @@ export function createVideoMeeting({ agenda, openModal, closeModal, getUser, rep
         room.on(sdk.RoomEvent.Reconnected, () => { status.textContent = '화상방에 다시 연결됐어요.'; });
         room.on(sdk.RoomEvent.Disconnected, reason => {
           if (current !== session) return;
-          clearTimeout(session.timer);
-    clearInterval(session.clock);
+          if(session.room!==room)return;
+          if(session.joined && Date.now()>=session.deadline)return finish(session,meeting);
+          clearInterval(session.clock);
           showConnected(false);
           status.textContent = reason === sdk.DisconnectReason.PARTICIPANT_REMOVED
             ? '이 멘토링이 종료됐어요.' : '연결이 끊겼어요. 예약 시간 안에 다시 입장할 수 있어요.';
@@ -180,17 +206,16 @@ export function createVideoMeeting({ agenda, openModal, closeModal, getUser, rep
           return;
         }
         room.remoteParticipants.forEach(remoteTile);
+        session.joined=true;
         showConnected(true);
         status.textContent = room.remoteParticipants.size ? '화상방에 연결됐어요.' : '대화 상대의 입장을 기다리고 있어요.';
-        const deadline = requestedAt + pass.validForMs;
+        const deadline = session.deadline;
         const updateClock = () => { const left = Math.max(0, Math.ceil((deadline-Date.now())/1000)); panel.querySelector('.video-countdown').textContent = `남은 시간 ${Math.floor(left/60)}분 ${left%60}초 · ${meeting.kind === 'group' ? '소그룹' : '1:1'} 멘토링`; };
         updateClock(); session.clock = setInterval(updateClock, 1000);
         session.timer = setTimeout(() => {
           clearInterval(session.clock);
           void stop(meeting.id).catch(() => {});
-          void room.disconnect().finally(() => {
-            if (current === session) status.textContent = '예약 시간이 끝났어요.';
-          });
+          finish(session,meeting);
         }, Math.max(0, deadline - Date.now()));
       } catch (error) {
         await room?.disconnect().catch(() => {});

@@ -19,7 +19,7 @@ export function createWorker(assets, firebase) {
       const headers = {
         'Content-Type': asset.type,
         'X-Content-Type-Options': 'nosniff',
-        'Permissions-Policy': 'camera=(self), microphone=(self), display-capture=()',
+        'Permissions-Policy': 'camera=(self), microphone=(self), display-capture=(self), fullscreen=(self)',
         'Cache-Control': 'no-cache'
       };
       const body = request.method === 'HEAD' ? null : typeof asset.body === 'string' ? asset.body : asset.body();

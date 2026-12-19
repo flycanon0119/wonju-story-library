@@ -4,7 +4,7 @@
 
 - [모바일 앱](https://wonju-story-library.lively-apple-0815.chatgpt.site/mobile)
 - [PC 앱](https://wonju-story-library.lively-apple-0815.chatgpt.site/desktop.html)
-- [2026.12.19 멘토링 목차와 선택형 개인 기록](2026-12-19-development-update.md)
+- [2026.12.19 멘토링 목차와 실사용 피드백 · 전체화면, 발언자 표시, 화면 공유, 종료 안내](2026-12-19-development-update.md)
 - [2026.12.18 주간 모집과 소그룹 확정, 모바일 서가](2026-12-18-development-update.md)
 - [2026.12.17 대화 읽음 표시와 서가·마인드맵 개선](2026-12-17-development-update.md)
 - [2026.12.16 사람책 관리와 소그룹 자동 편성](2026-12-16-development-update.md)

@@ -155,7 +155,7 @@ export async function handleVideoRequest(request, config, upstream = (...args) =
       name: reservation.role === 'mentor' ? '멘토' : '멘티 ' + (reservation.identities.filter(id => id !== 'mentor').indexOf(reservation.role) + 1),
       video: {
         room, roomJoin: true, canPublish: true, canSubscribe: true, canPublishData: false,
-        canPublishSources: ['camera', 'microphone']
+        canPublishSources: ['camera', 'microphone', 'screen_share']
       }
     });
     return reply(200, { token, serverUrl: config.LIVEKIT_URL, validForMs: reservation.endsAt - now() });

@@ -67,7 +67,7 @@ test('confirmed mentor and mentee receive independently signed grants for the sa
     assert.equal(token.video.roomJoin, true);
     assert.equal(token.video.canPublishData, false);
     assert.equal(token.video.roomAdmin, undefined);
-    assert.deepEqual(token.video.canPublishSources, ['camera','microphone']);
+    assert.deepEqual(token.video.canPublishSources, ['camera','microphone','screen_share']);
     assert.equal(token.exp - token.nbf, 60);
     results.push(token.video.room);
   }

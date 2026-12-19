@@ -1,3 +1,4 @@
+import {ended} from './agenda.js?v=83';
 import {durationLabel} from './duration-label.js';
 // Activity notes stay in the existing owner-only notes collection.
 export function joinBookmarkNotes(notes, meetings, uid, bookId) {
@@ -5,7 +6,7 @@ export function joinBookmarkNotes(notes, meetings, uid, bookId) {
   return notes.flatMap(note => {
     if (!note.id || typeof note.summary !== 'string' || typeof note.nextGoal !== 'string') return [];
     const meeting = meetings.find(m => m.id === note.id);
-    if (meeting && ((meeting.menteeUid !== uid && !(meeting.kind==='group'&&meeting.mentorUid!==uid&&meeting.participants?.includes(uid))) || meeting.status !== 'completed')) return [];
+    if (meeting && ((meeting.menteeUid !== uid && !(meeting.kind==='group'&&meeting.mentorUid!==uid&&meeting.participants?.includes(uid))) || !ended(meeting))) return [];
     const id = meeting?.bookId || meeting?.mentorUid;
     if (bookId && id !== bookId) return [];
     return [{ note, meeting, bookId: id }];
@@ -15,7 +16,7 @@ export function joinBookmarkNotes(notes, meetings, uid, bookId) {
 export function installActivityBookmarks(cloud, edit, redraw) {
   const entries = bookId => cloud.notesOwner === cloud.user?.uid
     ? joinBookmarkNotes(cloud.notes, cloud.meetings, cloud.user?.uid, bookId) : [];
-  const completed = bookId => cloud.meetings.filter(m => m.status === 'completed' && (m.menteeUid === cloud.user?.uid || (m.kind==='group'&&m.mentorUid!==cloud.user?.uid&&m.participants?.includes(cloud.user?.uid))) && (!bookId || (m.bookId || m.mentorUid) === bookId));
+  const completed = bookId => cloud.meetings.filter(m => ended(m) && (m.menteeUid === cloud.user?.uid || (m.kind==='group'&&m.mentorUid!==cloud.user?.uid&&m.participants?.includes(cloud.user?.uid))) && (!bookId || (m.bookId || m.mentorUid) === bookId));
   const label = entry => getBook(entry.bookId);
   const title = book => book ? String(book.title).replaceAll('\n',' ') : '멘토링 뒤에 남긴 이야기';
   const short = text => text.length > 110 ? text.slice(0,110) + '…' : text;

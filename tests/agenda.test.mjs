@@ -22,3 +22,13 @@ test('only completed meeting readers are offered optional records',()=>{
  assert.ok(!forReader({...m,status:'cancelled'},'b'));
  assert.ok(forReader({status:'completed',menteeUid:'reader'},'reader'));
 });
+test('elapsed confirmed sessions allow private notes without changing the reservation',async()=>{
+ const {ended}=await import('../dist/agenda.js');
+ const m={mentorUid:'m',menteeUid:'a',participants:['m','a'],status:'confirmed',slotId:String(Date.now()-41*60000),slotLabel:'예약 · 40분'};
+ assert.ok(forReader(m,'a'));assert.ok(!forReader(m,'m'));assert.ok(!forReader(m,'b'));
+ assert.ok(!forReader({...m,status:'cancelled'},'a'));
+ assert.ok(!forReader({...m,status:'grouped'},'a'));
+ assert.ok(!forReader({...m,slotId:''},'a'));
+ const group={...m,slotLabel:'예약 · 60분',kind:'group',participants:['m','a','b']};
+ assert.ok(!ended(group));assert.ok(!ended(group,+m.slotId+3599999));assert.ok(ended(group,+m.slotId+3600000));
+});
