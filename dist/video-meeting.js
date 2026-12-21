@@ -1,6 +1,6 @@
 import {roomView} from './room-view.js?v=83';
 import {durationLabel} from './duration-label.js';
-export function createVideoMeeting({ agenda, redraw, openModal, closeModal, getUser, report, escape }) {
+export function createVideoMeeting({ agenda, completeVideoMeeting, notify, redraw, openModal, closeModal, getUser, report, escape }) {
   const dialog = document.getElementById('dialog');
   let current;
   let sdkPromise;
@@ -92,11 +92,12 @@ export function createVideoMeeting({ agenda, redraw, openModal, closeModal, getU
       '<button class="btn" type="button" data-video="mic" aria-pressed="false" hidden>마이크 켜기</button>' +
       '<button class="btn" type="button" data-video="audio" hidden>상대 소리 듣기</button>' +
       '<button class="btn" type="button" data-video="report" hidden>나가기 및 신고</button>' +
-      '<button class="btn" type="button" data-video="leave" hidden>나가기</button></div></section>', true);
+      '<button class="btn" type="button" data-video="leave" hidden>나가기</button>' +
+      (user.uid===meeting.mentorUid ? '<button class="btn" type="button" data-video="end" hidden>멘토링 종료</button>' : '') + '</div></section>', true);
     const panel = dialog.querySelector('.video-meeting');
     const select = name => panel.querySelector('[data-video="' + name + '"]');
     const join = select('join'), camera = select('camera'), mic = select('mic'), audio = select('audio');
-    const leave = select('leave'), reportButton = select('report');
+    const end = select('end'), leave = select('leave'), reportButton = select('report');
     const stage = panel.querySelector('.video-stage'), status = panel.querySelector('.video-status');
     const media = new Map();
     const session = { id: meeting.id, uid: user.uid, panel, room: null, timer: null };
@@ -106,6 +107,7 @@ export function createVideoMeeting({ agenda, redraw, openModal, closeModal, getU
 
     function showConnected(connected) {
       stage.hidden = !connected;
+      if(end) end.hidden = !connected;
       view.connected(connected);
       join.hidden = connected;
       for (const button of [camera, mic, reportButton, leave]) button.hidden = !connected;
@@ -250,6 +252,29 @@ export function createVideoMeeting({ agenda, redraw, openModal, closeModal, getU
     audio.onclick = () => session.room.startAudio().catch(() => {
       status.textContent = '소리를 재생하지 못했어요. 휴대폰의 음량과 브라우저 설정을 확인해주세요.';
     });
+    if(end) end.onclick = async () => {
+      if (end.disabled || current !== session || !session.joined || getUser()?.uid !== meeting.mentorUid) return;
+      if (!window.confirm('모두의 멘토링을 종료할까요?\n참여자 전원이 퇴장하고 다시 입장할 수 없어요. 나만 나가려면 취소 후 ‘나가기’를 눌러 주세요.')) return;
+      end.disabled = true;
+      end.textContent = '종료 중…';
+      try {
+        await completeVideoMeeting(meeting.id);
+      } catch {
+        if(current === session) {
+          status.textContent = '멘토링을 종료하지 못했어요. 연결을 확인하고 다시 시도해 주세요.';
+          end.disabled = false;
+          end.textContent = '멘토링 종료';
+        }
+        return;
+      }
+      finish(session,{...meeting,status:'completed'});
+      try {
+        await callApi('stop',meeting.id,user);
+        notify?.('멘토링을 종료했어요.');
+      } catch {
+        notify?.('예약은 완료됐지만 화상방 연결 종료를 확인하지 못했어요.');
+      }
+    };
     leave.onclick = () => { disconnect(); closeModal(); };
     reportButton.onclick = () => { disconnect(); report(meeting.id); };
   }

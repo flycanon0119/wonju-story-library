@@ -18,7 +18,7 @@ import {firebaseConfig} from './firebase-config.js';
 import {installActivityBookmarks} from './activity-bookmarks.js?v=83';
 import {renderMembershipCard} from './membership-card.js';
 import {installGroupMentoring} from './group-mentoring.js';
-import {createVideoMeeting} from './video-meeting.js?v=83';
+import {createVideoMeeting} from './video-meeting.js?v=84';
 import {containsContact,contactWarning,watchSharedText,reportLabel} from './safety.js';
 import {installMindMap} from './mind-map.js';
 import {installMentorStudio,bookFromMentor} from './mentor-studio.js';
@@ -30,7 +30,24 @@ window.libraryCloud=cloud;
 const mentorStudio=installMentorStudio({cloud,db,doc,getDoc,setDoc,runTransaction,serverTimestamp,esc,render:()=>render(),openModal,categories:categories.slice(1),concernOptions,cleanText,fieldName:c=>fieldGroup(c)?.name});
 studio=()=>mentorStudio.render();
 const agenda=installAgenda({cloud,db,doc,getDoc,onSnapshot,runTransaction,serverTimestamp,esc,openModal,closeModal,cleanText});
-const videoMeeting=createVideoMeeting({agenda,redraw:rerender,openModal,closeModal,getUser:()=>cloud.user,escape:esc,report:id=>reportCloud('meeting',id)});
+async function completeVideoMeeting(id) {
+ const uid=cloud.user?.uid;
+ if(!uid)throw Error('로그인이 필요해요.');
+ await runTransaction(db,async tx=>{
+  const ref=doc(db,'meetings',id);
+  const m=(await tx.get(ref)).data();
+  if(!m || m.mentorUid!==uid || m.status!=='confirmed')throw Error('종료할 수 없는 예약이에요.');
+  if(m.kind==='group' && !m.sources){
+   tx.update(doc(db,'groupSessions',id),{status:'closed'});
+  }else{
+   const book=doc(db,'books',uid);
+   if((await tx.get(book)).data()?.busyMeetingId===id)
+    tx.update(book,{busyFrom:'',busyUntil:'',busyMeetingId:''});
+  }
+  tx.update(ref,{status:'completed',updatedAt:serverTimestamp()});
+ });
+}
+const videoMeeting=createVideoMeeting({agenda,completeVideoMeeting,notify:toast,redraw:rerender,openModal,closeModal,getUser:()=>cloud.user,escape:esc,report:id=>reportCloud('meeting',id)});
 const weekly=weeklyStore({db,doc,collection,runTransaction,serverTimestamp});
 const autoGroup=installAutoGroup({cloud,db,doc,collection,runTransaction,serverTimestamp,safe,videoMeeting});
 const groups=installGroupMentoring({db,cloud,esc,openModal,closeModal,toast,loggedIn,cleanText,rerender,videoMeeting,requirePhoto:uid=>mentorPhoto.requirePhoto(uid)});

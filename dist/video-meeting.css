@@ -18,6 +18,7 @@
 .video-tile video { display: block; width: 100%; height: 100%; object-fit: contain; }
 .video-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .video-controls button { min-height: 44px; }
+.video-controls button[data-video=end] { flex: 1 0 100%; background: #973c32; color: white; border-color: #973c32; }
 .video-controls [data-video="report"] { color: #902d23; background: #fff7f4; }
 @media (max-width: 560px) {
   .video-stage { align-items: start; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
